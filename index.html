@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopSphere Agent Lab</title>
+<meta name="claude:search" content="An interactive, in-browser lab for AI agents in e-commerce customer support. Chat with a LangChain agent, a LangGraph agent that pauses for human refund approval, and a multi-agent supervisor team, watch each graph light up step by step, explore MCP tool calls as JSON-RPC messages, compare approaches side by side and browse the full Python and Streamlit source code. Looks like a green, white and navy developer playground or tutorial app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F3F9F6,#06121F);--panel:light-dark(#FFFFFF,#0B1F33);--ink:light-dark(#0A2342,#E4EEF6);--muted:light-dark(#4A5D72,#9FB6C9);--line:light-dark(#D3E6DC,#1C3954);--green:light-dark(#12915E,#3DDC97);--blue:light-dark(#1F6FD1,#6CB8FA);--soft:light-dark(#E3F4EB,#0F2E2A);--softb:light-dark(#E3EEFB,#10284A);--navy:#0A2342;--code:#071A33}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',Inter,Arial,sans-serif;line-height:1.08;margin:0}
+code,pre,.mono{font-family:'JetBrains Mono',ui-monospace,Consolas,monospace}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(120deg,#0A2342 0%,#0C3F55 60%,#12915E 140%);color:#F2F9F5}
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:16px 6px}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.brand b{font-family:'Space Grotesk',Arial,sans-serif;font-size:22px}
+.brand span{color:#B9D3E4;font-size:14px}
+.speed{display:flex;align-items:center;gap:8px;font-size:14px;color:#C9DDEA}
+.speed select{background:#0E3A5C;border:1px solid #2E5E80;border-radius:10px;padding:8px 10px;min-height:40px;color:#F2F9F5}
+nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:0;scrollbar-width:none}
+nav a{flex:none;color:#CFE2EE;text-decoration:none;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:600;font-size:15px}
+nav a:hover{color:#fff}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+</style>
+<header>
+ <div class="wrap top">
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="10" width="28" height="22" rx="8" fill="#F2F9F5"/><rect x="11" y="15" width="18" height="11" rx="5" fill="#0A2342"/><circle cx="16" cy="20.5" r="2.4" fill="#3DDC97"/><circle cx="24" cy="20.5" r="2.4" fill="#3DDC97"/><line x1="20" y1="4" x2="20" y2="10" stroke="#6CB8FA" stroke-width="2.5"/><circle cx="20" cy="4" r="3" fill="#3DDC97"/></svg><div><b>ShopSphere Agent Lab</b><br><span>LangChain · LangGraph · multi-agent · MCP — running in your browser</span></div></div>
+  <label class="speed" for="speed">Playback <select id="speed"><option value="650">Slow</option><option value="320" selected>Normal</option><option value="0">Instant</option></select></label>
+ </div>
+ <nav class="wrap" id="nav" aria-label="Pages">
+  <a href="#overview">Overview</a><a href="#langchain">1 · LangChain</a><a href="#langgraph">2 · LangGraph</a><a href="#multi-agent">3 · Multi-agent</a><a href="#mcp">4 · MCP basics</a><a href="#compare">5 · Compare</a><a href="#code">Code</a>
+ </nav>
+</header>
+
+<style>
+.view{display:none;padding-block:28px 56px}
+.view.on{display:block}
+.lead{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:32px;align-items:center}
+.lead h1{font-size:clamp(32px,4.6vw,52px)}
+.lead p{color:var(--muted);max-width:62ch;font-size:17px}
+.note{font-size:14px;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px;margin-top:28px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px;text-decoration:none;color:inherit;display:block}
+a.card:hover{border-color:var(--green)}
+.card h3{font-size:20px;margin-bottom:6px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.k{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--soft);color:var(--green)}
+.k.b{background:var(--softb);color:var(--blue)}
+.k.n{background:#0A2342;color:#F2F9F5}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;margin-top:32px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--muted);font-weight:600}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.panel h2{font-size:24px;margin-bottom:10px}
+svg text{font-family:Inter,Arial,sans-serif}
+.gnode rect,.gnode ellipse{fill:var(--panel);stroke:var(--green);stroke-width:2;transition:fill .25s,stroke .25s}
+.gnode.b rect{stroke:var(--blue)}
+.gnode.term ellipse{fill:#0A2342;stroke:#0A2342}
+.gnode text{fill:var(--ink);font-size:13px;font-weight:600;text-anchor:middle;dominant-baseline:central}
+.gnode.term text{fill:#F2F9F5}
+.gnode.on rect,.gnode.on ellipse{fill:var(--green);stroke:var(--green)}
+.gnode.on text{fill:#fff}
+.gnode.b.on rect{fill:var(--blue);stroke:var(--blue)}
+.gedge{fill:none;stroke:var(--blue);stroke-width:2;opacity:.55}
+.gedge.c{stroke-dasharray:6 5}
+.gedge.on{stroke:var(--green);opacity:1;stroke-width:3.5;stroke-dasharray:8 6;animation:flow .6s linear infinite}
+.elab{fill:var(--muted);font-size:11px;text-anchor:middle}
+@keyframes flow{to{stroke-dashoffset:-28}}
+.pulse{fill:var(--green)}
+@media(max-width:760px){.lead{grid-template-columns:1fr}}
+</style>
+
+<main>
+<section class="view wrap" id="v-overview">
+ <div class="lead">
+  <div>
+   <h1>One support desk, built four ways</h1>
+   <p>ShopSphere is a made-up Indian online store. Customers ask where orders are, want refunds, check stock and ask about policies. Here the same job is solved by a LangChain agent, a hand-built LangGraph agent with human approval, a multi-agent team and an agent whose tools come over MCP. Chat with each one and watch its graph light up step by step.</p>
+   <p class="note">Everything here runs in your browser with a scripted demo agent that uses the real tool-calling loop but templated wording. Real LLMs need the Python app: see the Code tab to set it up.</p>
+  </div>
+  <div class="panel" style="padding:10px"><svg id="g-arch" role="img" aria-label="Architecture: the user interface talks to four approaches, which use LangChain tools or an MCP server, both backed by the store"></svg></div>
+ </div>
+ <div class="cards" id="ov-cards"></div>
+ <div class="grid2">
+  <div class="panel"><h2>What customers ask</h2>
+   <table><tbody>
+    <tr><td><span class="k">Orders</span></td><td>Where is my order? Tracking, ETA, order history</td></tr>
+    <tr><td><span class="k b">Refunds</span></td><td>30-day return window; refunds above ₹10,000 need a human supervisor</td></tr>
+    <tr><td><span class="k">Products</span></td><td>Stock, prices, restock dates, in-stock alternatives</td></tr>
+    <tr><td><span class="k b">Policies</span></td><td>Returns, refunds, cancellation, shipping, warranty</td></tr>
+   </tbody></table></div>
+  <div class="panel"><h2>Demo orders</h2><div class="scroll"><table id="ov-orders"></table></div><p class="note">Sample data, reset whenever you like.</p></div>
+ </div>
+</section>
+
+<style>
+.agentview{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;margin-top:20px}
+.vh h1{font-size:clamp(28px,3.6vw,40px)}
+.vh p{color:var(--muted);margin:8px 0 0;max-width:75ch}
+.chat{background:var(--panel);border:1px solid var(--line);border-radius:20px;display:flex;flex-direction:column;min-height:560px}
+.msgs{flex:1;padding:18px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;max-height:68vh}
+.m{max-width:92%;border-radius:16px;padding:12px 14px}
+.m.u{align-self:flex-end;background:var(--softb)}
+.m.a{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}
+.m .ans{margin-top:4px}
+.m .ans p{margin:.3em 0}
+.empty{color:var(--muted);text-align:center;margin:auto;max-width:40ch}
+details.tr{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+details.tr summary{cursor:pointer;font-size:14px;color:var(--muted);font-weight:600}
+.tl{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.st{font-size:14px;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;animation:in .3s ease}
+.st code{font-size:12.5px;background:var(--soft);padding:1px 6px;border-radius:6px}
+.st pre{margin:2px 0 0;width:100%;font-size:12.5px;background:var(--code);color:#D8F3E6;border-radius:10px;padding:8px 10px;max-height:140px}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.samples{display:flex;gap:8px;flex-wrap:wrap;padding:0 18px 12px}
+.samples button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:9px 14px;font-size:14px;min-height:44px;text-align:left}
+.samples button:hover{border-color:var(--green)}
+form.in{display:flex;gap:8px;padding:12px 18px 18px;border-top:1px solid var(--line)}
+form.in input{flex:1;font-size:16px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);min-height:46px}
+.btn{border:0;border-radius:12px;padding:11px 18px;font-weight:700;min-height:46px;background:var(--green);color:#fff}
+.btn.b{background:var(--blue)}
+.btn.o{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.side{display:flex;flex-direction:column;gap:18px}
+.side .panel h2{font-size:20px}
+.side svg{width:100%;height:auto;display:block}
+pre.cd{background:var(--code);color:#D8F3E6;border-radius:14px;padding:14px 16px;font-size:13.5px;line-height:1.5;margin:0}
+.kw{color:#6CB8FA}.str{color:#3DDC97}.com{color:#7F9BB0}.num{color:#F5C27A}.dec{color:#C9A7FF}.fn{color:#A9E8FF}
+.approve{border:2px solid var(--blue);background:var(--softb);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.approve .row{display:flex;gap:10px;flex-wrap:wrap}
+.approve input{font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);min-height:44px}
+.linkish{background:none;border:0;color:var(--blue);font-weight:600;padding:0;min-height:auto;text-decoration:underline}
+@media(max-width:900px){.agentview{grid-template-columns:1fr}}
+</style>
+
+<section class="view wrap" id="v-langchain">
+ <div class="vh"><h1>1 · A single agent with LangChain</h1><p><code>create_agent(model, tools, system_prompt)</code> gives you the whole ReAct loop in one call: the model thinks, calls a tool, reads the result and repeats until it can answer.</p></div>
+ <div class="agentview">
+  <div class="chat" data-chat="lc"></div>
+  <div class="side">
+   <div class="panel"><h2>The graph create_agent builds for you</h2><svg id="g-lc" role="img" aria-label="Graph: START to model; model to tools when it calls a tool; tools back to model; model to END"></svg></div>
+   <div class="panel"><h2>The whole agent</h2><pre class="cd py">agent = create_agent(
+    model=llm,
+    tools=ALL_TOOLS,                # 9 @tool functions
+    system_prompt=SUPPORT_SYSTEM_PROMPT,
+    checkpointer=InMemorySaver(),   # memory per thread
+)
+agent.invoke({"messages": [("user", q)]},
+             {"configurable": {"thread_id": "t1"}})</pre>
+   <p class="note">Try the ₹32,999 TV refund: the tool's own rule only <b>queues</b> it as pending approval. The agent can't pause for a person. Compare with page 2. <button class="linkish" data-file="projects/p1_langchain_agent.py">Open full file</button></p></div>
+  </div>
+ </div>
+</section>
+
+<section class="view wrap" id="v-langgraph">
+ <div class="vh"><h1>2 · The same agent, hand-built in LangGraph</h1><p>Your own state, your own routing, a step limit, and <b>human-in-the-loop</b>: refunds above ₹10,000 go to an approval node that calls <code>interrupt()</code>. The graph pauses until you approve or reject, then resumes from its checkpoint.</p></div>
+ <div class="agentview">
+  <div class="chat" data-chat="lg"></div>
+  <div class="side">
+   <div class="panel"><h2>The graph you build</h2><svg id="g-lg" role="img" aria-label="Graph: START to agent; agent to tools, human_approval or END; tools back to agent; human_approval to tools if approved or agent if rejected"></svg></div>
+   <div class="panel"><h2>Key lines</h2><pre class="cd py">g = StateGraph(SupportState)   # messages + step_count + approved_orders
+g.add_node("agent", agent)
+g.add_node("tools", ToolNode(TOOLS))
+g.add_node("human_approval", human_approval)
+g.add_edge(START, "agent")
+g.add_conditional_edges("agent", route_after_agent,
+                        ["tools", "human_approval", END])
+g.add_edge("tools", "agent")
+app = g.compile(checkpointer=InMemorySaver())
+
+# inside human_approval:
+decision = interrupt({"order_id": oid, "amount": amount})
+# later, from the UI:
+app.invoke(Command(resume={"approved": True}), config)</pre>
+   <p class="note"><button class="linkish" data-file="projects/p2_langgraph_agent.py">Open full file</button></p></div>
+  </div>
+ </div>
+</section>
+
+<section class="view wrap" id="v-multi-agent">
+ <div class="vh"><h1>3 · A multi-agent support team</h1><p>A supervisor reads the request and routes it to specialists, each holding only its own tools. A responder then writes one reply from their notes. Ask a multi-part question to see the supervisor hand off several times.</p></div>
+ <div class="agentview">
+  <div class="chat" data-chat="ma"></div>
+  <div class="side">
+   <div class="panel"><h2>Team graph</h2><svg id="g-ma" role="img" aria-label="Graph: START to supervisor; supervisor routes to orders, billing or product agent, which report back; supervisor to responder to END"></svg></div>
+   <div class="panel"><h2>Who owns which tools</h2>
+    <table><tbody>
+     <tr><td><span class="k">orders_agent</span></td><td>get_order, list_customer_orders, create_support_ticket</td></tr>
+     <tr><td><span class="k b">billing_agent</span></td><td>check_refund_eligibility, create_refund, search_policy, calculator</td></tr>
+     <tr><td><span class="k">product_agent</span></td><td>check_inventory, suggest_alternatives, search_policy</td></tr>
+    </tbody></table>
+    <p class="note">With a real LLM, the supervisor picks the next specialist with structured output (a Pydantic <code>Route</code>). <button class="linkish" data-file="projects/p3_multi_agent.py">Open full file</button></p></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.mcpgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:20px}
+.rpc{background:var(--code);color:#D8F3E6;border-radius:16px;padding:12px;height:520px;overflow-y:auto;font-size:12.5px}
+.rpc .f{border-left:3px solid #3DDC97;padding:4px 10px;margin:0 0 10px;animation:in .3s ease}
+.rpc .f.r{border-color:#6CB8FA}
+.rpc .f b{display:block;font-family:Inter,Arial,sans-serif;font-size:12px;color:#9FB6C9;margin-bottom:2px}
+.rpc pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.steps{display:flex;flex-direction:column;gap:16px}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ctl select,.ctl input{font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);min-height:44px}
+.ctl input{flex:1;min-width:200px}
+#mcp-tools code{overflow-wrap:normal;white-space:nowrap}
+.out{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;max-height:220px;overflow-y:auto}
+@media(max-width:900px){.mcpgrid{grid-template-columns:1fr}}
+</style>
+<section class="view wrap" id="v-mcp">
+ <div class="vh"><h1>4 · MCP basics: tools over a protocol</h1><p>The store runs as an <b>MCP server</b> that exposes tools, resources and prompts. An <b>MCP client</b> starts it, asks what it offers and calls it with JSON-RPC messages. <code>langchain-mcp-adapters</code> turns those tools into LangChain tools for any agent. Every message below is the real shape of the protocol.</p></div>
+ <div class="mcpgrid">
+  <div class="steps">
+   <div class="panel"><svg id="g-mcp" role="img" aria-label="Host app with an MCP client talking JSON-RPC over stdio to the ShopSphere MCP server, which exposes tools, resources and prompts"></svg></div>
+   <div class="panel"><h2>① Connect and discover</h2><div class="ctl"><button class="btn" id="mcp-connect">Connect and list tools</button><span class="note" id="mcp-status">Not connected</span></div><div class="scroll"><table id="mcp-tools"></table></div></div>
+   <div class="panel"><h2>② Call a tool directly (no LLM)</h2><div class="ctl"><select id="mcp-tool" aria-label="Tool"></select><input id="mcp-args" aria-label="Arguments as JSON"><button class="btn b" id="mcp-call">Call tool</button></div><div class="out" id="mcp-out" hidden></div></div>
+   <div class="panel"><h2>③ Read a resource</h2><div class="ctl"><select id="mcp-uri" aria-label="Resource URI"><option>policy://returns</option><option>policy://refunds</option><option>policy://warranty</option><option>catalog://products</option></select><button class="btn b" id="mcp-read">Read resource</button></div><div class="out" id="mcp-rout" hidden></div></div>
+   <div class="panel"><h2>④ Let an agent use the MCP tools</h2><div class="ctl"><select id="mcp-q" aria-label="Question"><option>Can I return ORD-1003?</option><option>Is the Bluetooth speaker in stock?</option><option>Where is ORD-1002?</option><option>What is 8999 plus 18% GST?</option></select><button class="btn" id="mcp-ask">Ask agent</button></div><div class="out" id="mcp-ans" hidden></div></div>
+  </div>
+  <div class="side">
+   <div class="panel"><h2>JSON-RPC messages</h2><div class="rpc" id="rpc" aria-live="polite"><p class="note" style="color:#9FB6C9">Messages between client and server appear here.</p></div><div class="ctl" style="margin-top:10px"><button class="btn o" id="rpc-clear">Clear</button></div></div>
+   <div class="panel"><h2>Server and client in brief</h2><pre class="cd py"># server: mcp_server/store_server.py
+mcp = FastMCP("ShopSphere Store")
+
+@mcp.tool()
+def get_order(order_id: str) -&gt; str:
+    """Look up one order by id."""
+    return json.dumps(store.get_order(order_id))
+
+mcp.run()   # stdio
+
+# client: core/mcp_client.py
+client = MultiServerMCPClient({"shopsphere": {
+    "transport": "stdio", "command": "python",
+    "args": ["mcp_server/store_server.py"]}})
+tools = await client.get_tools()   # MCP -&gt; LangChain
+agent = create_agent(llm, tools)</pre><p class="note"><button class="linkish" data-file="mcp_server/store_server.py">Open server</button> · <button class="linkish" data-file="core/mcp_client.py">Open client</button></p></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.cmpq{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.cmpq select,.cmpq input{font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);min-height:46px;flex:1;min-width:240px}
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar{display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr);gap:12px;align-items:center;font-size:15px}
+.bar .t{height:30px;background:var(--soft);border-radius:8px;overflow:hidden}
+.bar .t i{display:flex;align-items:center;justify-content:flex-end;height:100%;background:var(--green);color:#fff;font-style:normal;font-weight:700;padding-right:8px;font-size:14px;border-radius:8px;transition:width .6s ease;min-width:28px}
+.bar .t.b i{background:var(--blue)}
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:24px}
+.answers .panel h3{font-size:18px;margin-bottom:8px}
+.when td:first-child{font-weight:700}
+</style>
+<section class="view wrap" id="v-compare">
+ <div class="vh"><h1>5 · Compare: one request, four approaches</h1><p>Each run starts from fresh store data. The demo model makes the same decisions in each approach, so the differences come from the architecture: extra routing calls, a human pause, or tools reached over MCP.</p></div>
+ <div class="cmpq"><select id="cmp-q" aria-label="Pick a request"></select><input id="cmp-custom" placeholder="…or type your own request" aria-label="Custom request"><button class="btn" id="cmp-run">Run comparison</button></div>
+ <div class="grid2" id="cmp-res" hidden>
+  <div class="panel"><h2>LLM calls</h2><div class="bars" id="cmp-llm"></div></div>
+  <div class="panel"><h2>Tool calls</h2><div class="bars" id="cmp-tool"></div></div>
+ </div>
+ <div class="answers" id="cmp-ans"></div>
+ <div class="panel" style="margin-top:28px"><h2>When to use which</h2><div class="scroll"><table class="when stack">
+  <thead><tr><th></th><th>LangChain create_agent</th><th>LangGraph custom graph</th><th>Multi-agent (LangGraph)</th><th>MCP</th></tr></thead>
+  <tbody>
+   <tr><td>Mental model</td><td>Prebuilt ReAct loop</td><td>Your own state machine</td><td>Team of specialists + router</td><td>Protocol for sharing tools</td></tr>
+   <tr><td>Code here</td><td>About 10 lines</td><td>About 60 lines</td><td>About 120 lines</td><td>Server about 10 lines per tool, client about 5</td></tr>
+   <tr><td>Control over flow</td><td>Low to medium (middleware)</td><td>Full: nodes, edges, routing</td><td>Full, plus tools scoped per agent</td><td>Not about flow, about where tools live</td></tr>
+   <tr><td>Human-in-the-loop</td><td>HumanInTheLoopMiddleware</td><td>interrupt() anywhere</td><td>interrupt() in any node</td><td>Up to the client</td></tr>
+   <tr><td>Cost and latency</td><td>Lowest</td><td>Same as LangChain</td><td>Higher: router and responder calls</td><td>Small process or network overhead</td></tr>
+   <tr><td>Best for</td><td>Prototypes, focused tasks</td><td>Production flows with rules and approvals</td><td>Broad domains, many tools, separate owners</td><td>Reusing tools across apps and vendors</td></tr>
+  </tbody></table></div></div>
+</section>
+
+<style>
+.codeview{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;margin-top:20px}
+.files{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:2px;align-self:start}
+.files button{text-align:left;border:0;background:transparent;border-radius:10px;padding:9px 12px;font-size:14px;min-height:40px;font-family:'JetBrains Mono',monospace}
+.files button[aria-current=true]{background:var(--soft);color:var(--green);font-weight:600}
+.files .dir{font-size:13px;color:var(--muted);padding:10px 12px 2px;font-weight:600}
+.viewer{display:flex;flex-direction:column;gap:10px}
+.vbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vbar b{font-family:'JetBrains Mono',monospace;font-size:15px;margin-right:auto}
+pre.big{max-height:72vh;overflow:auto;font-size:13px;line-height:1.55;counter-reset:ln}
+.setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px;margin-top:8px}
+.setup ol{margin:0;padding-left:20px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0A2342;color:#F2F9F5;padding:10px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s}
+.toast.on{opacity:1}
+@media(max-width:800px){.codeview{grid-template-columns:1fr}}
+</style>
+<section class="view wrap" id="v-code">
+ <div class="vh"><h1>The full project, ready to run</h1><p>Every file of the Streamlit app. Copy one file, or copy the installer: a single Python script that recreates the whole project folder on your machine.</p></div>
+ <div class="setup" style="margin-top:20px">
+  <div class="panel"><h2>Run it locally</h2><ol>
+   <li>Click <b>Copy installer</b>, paste into a new file <code>setup_project.py</code> and run <code>python setup_project.py</code></li>
+   <li><code>cd agentic-support-lab</code>, then <code>python -m venv .venv</code> and activate it</li>
+   <li><code>pip install -r requirements.txt</code></li>
+   <li><code>streamlit run app.py</code> and open http://localhost:8501</li>
+  </ol><p class="note">No key needed: keep the provider on <b>demo</b>. Add an OpenAI, Anthropic, Google, Groq or Ollama model in the sidebar for real reasoning.</p></div>
+  <div class="panel"><h2>Copy</h2><div class="ctl"><button class="btn" id="copy-installer">Copy installer (setup_project.py)</button><button class="btn o" id="copy-cmds">Copy run commands</button></div><p class="note" id="files-count"></p></div>
+ </div>
+ <div class="codeview">
+  <div class="files" id="files" aria-label="Project files"></div>
+  <div class="viewer"><div class="vbar"><b id="fname"></b><button class="btn b" id="copy-file">Copy file</button></div><pre class="cd big" id="fcode"></pre></div>
+ </div>
+</section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="application/json" id="project-files">{".env.example": "# Copy to .env and fill in ONE provider. Leave everything empty to use the offline demo model.\nLLM_PROVIDER=openai            # demo | openai | anthropic | google_genai | groq | ollama\nOPENAI_API_KEY=\nANTHROPIC_API_KEY=\nGOOGLE_API_KEY=\nGROQ_API_KEY=\n", ".gitignore": ".env\n.venv/\n__pycache__/\n*.pyc\n", ".streamlit/config.toml": "[theme]\nprimaryColor = \"#12915E\"\nbackgroundColor = \"#F7FBF9\"\nsecondaryBackgroundColor = \"#E6F3EC\"\ntextColor = \"#0A2342\"\nfont = \"sans serif\"\n\n[server]\nheadless = true\n\n[browser]\ngatherUsageStats = false\n", "README.md": "# 🛒 ShopSphere Agent Lab\n\nOne industry use case, **e-commerce customer support**, built four ways and compared in a Streamlit app:\n\n| # | Project | What it teaches | File |\n|---|---------|-----------------|------|\n| 1 | **LangChain agent** | `create_agent`: model + tools + prompt, the ReAct loop in one call | `projects/p1_langchain_agent.py` |\n| 2 | **LangGraph agent** | The same agent as an explicit graph: custom state, conditional routing, step limit, **human-in-the-loop** (`interrupt`) for refunds above ₹10,000 | `projects/p2_langgraph_agent.py` |\n| 3 | **Multi-agent team** | A supervisor (structured output) routes to Orders, Billing and Product specialists, and a responder writes one reply | `projects/p3_multi_agent.py` |\n| 4 | **MCP basics** | The store as an MCP server (tools, resources, prompts) and an agent that discovers its tools over MCP | `mcp_server/store_server.py`, `core/mcp_client.py` |\n| 5 | **Compare** | One request through every approach: answers, LLM calls, tool calls, latency | `app.py` → *5 · Compare* |\n\nShopSphere is a fictional Indian online store with orders, products, policies and refund rules, all held in memory in `core/store.py`.\n\n![overview](docs/screenshots/0_overview.png)\n\n---\n\n## 1. Run it locally (about 5 minutes)\n\n```bash\n# 1. unzip, then inside the folder:\npython -m venv .venv\n# macOS / Linux\nsource .venv/bin/activate\n# Windows (PowerShell)\n.venv\\Scripts\\Activate.ps1\n\npip install -r requirements.txt\n\n# 2. (optional) add an API key\ncp .env.example .env        # Windows: copy .env.example .env\n#    edit .env, e.g.  LLM_PROVIDER=openai  and  OPENAI_API_KEY=sk-...\n\n# 3. start the app\nstreamlit run app.py\n```\n\nThen open **http://localhost:8501**.\n\n**No API key?** Leave the provider set to **demo** in the sidebar. A scripted offline model (`core/demo_model.py`) uses the real tool-calling protocol, so every page, graph, trace and MCP call works. Its answers are templated. For real reasoning, pick a provider in the sidebar and paste a key:\n\n| Provider | Default model (editable) | Extra install |\n|---|---|---|\n| openai | gpt-4o-mini | (included) |\n| anthropic | claude-sonnet-4-5 | `pip install langchain-anthropic` |\n| google_genai | gemini-2.5-flash | `pip install langchain-google-genai` |\n| groq | llama-3.3-70b-versatile | `pip install langchain-groq` |\n| ollama (free, local) | llama3.1 | `pip install langchain-ollama`, then `ollama pull llama3.1` |\n\nModel names change often, so if a default name is rejected, type the current one in the sidebar.\n\n## 2. Run each project from the terminal\n\n```bash\npython -m tests.smoke_test              # offline check of everything (no key needed)\npython -m projects.p1_langchain_agent   # LangChain single agent\npython -m projects.p2_langgraph_agent   # LangGraph agent; asks you to approve a ₹32,999 refund\npython -m projects.p3_multi_agent       # supervisor + specialists\npython mcp_server/store_server.py --http   # MCP server on http://127.0.0.1:8000/mcp\nnpx @modelcontextprotocol/inspector python mcp_server/store_server.py   # browse it in MCP Inspector\n```\n\nThe terminal projects use `LLM_PROVIDER` from `.env`, or `demo` when it isn't set.\n\n## 3. Project structure\n\n```\nagentic-support-lab/\n├── app.py                      Streamlit UI (6 pages)\n├── core/\n│   ├── store.py                business logic + demo data (orders, products, policies, refunds)\n│   ├── tools.py                LangChain @tool wrappers + tool groups per specialist\n│   ├── llm.py                  provider picker (init_chat_model) + demo model\n│   ├── demo_model.py           offline scripted chat model that speaks tool calling\n│   ├── mcp_client.py           MultiServerMCPClient: list/call tools, read resources, MCP agent\n│   └── trace.py                messages → trace/metrics, graph → Graphviz\n├── projects/\n│   ├── p1_langchain_agent.py\n│   ├── p2_langgraph_agent.py\n│   └── p3_multi_agent.py\n├── mcp_server/store_server.py  FastMCP server: 7 tools, 2 resources, 1 prompt\n├── tests/smoke_test.py\n└── docs/screenshots/           sample UI\n```\n\n## 4. Things to try\n\n| Page | Request | What to watch |\n|---|---|---|\n| 1 · LangChain | *Please refund ORD-1001, the headphones stopped working.* | eligibility check, then refund (₹4,999 is auto-approved) |\n| 1 · LangChain | *Please refund ORD-1006, the TV arrived with a cracked screen.* | the refund is only queued as `pending_approval`: the agent can't pause for a human |\n| 2 · LangGraph | the same TV request | the **graph pauses**. Approve or reject it in the UI, and the graph resumes from its checkpoint |\n| 3 · Multi-agent | *Is the smartwatch in stock? Also where is ORD-1002 and can I return ORD-1003?* | the supervisor routes to all three specialists, then one combined reply |\n| 4 · MCP | *Connect & list tools*, then *Call tool* | tools discovered at runtime from a separate process |\n| 5 · Compare | any multi-part request | the multi-agent team makes more LLM calls (router + responder) |\n\n## 5. LangChain vs LangGraph vs multi-agent: when to use which\n\n| | LangChain `create_agent` | LangGraph custom graph | Multi-agent (LangGraph) |\n|---|---|---|---|\n| Mental model | prebuilt ReAct loop | your own state machine | team of specialists + router |\n| Code | ~10 lines | ~60 lines | ~120 lines |\n| Control | low–medium (middleware) | full: nodes, edges, routing | full + scoped tools per agent |\n| Human-in-the-loop | `HumanInTheLoopMiddleware` | `interrupt()` anywhere | `interrupt()` in any node |\n| Cost / latency | lowest | same | higher (extra router + responder calls) |\n| Best for | prototypes, focused tasks | production flows with rules & approvals | broad domains, many tools, separate owners |\n\n`create_agent` runs on LangGraph, so you can start with it and switch to a custom graph later.\n**MCP** works alongside all three: it decides where tools live (a reusable server), not how the agent reasons.\n\n## 6. MCP in 60 seconds\n\n* **Server** (`store_server.py`) exposes *tools* (`@mcp.tool`), *resources* (`@mcp.resource(\"policy://{topic}\")`) and *prompts* (`@mcp.prompt`).\n* **Client** (`MultiServerMCPClient`) starts the server over **stdio**, or connects over **streamable HTTP**, and lists its capabilities.\n* **Adapter** (`langchain-mcp-adapters`) turns MCP tools into LangChain tools, so `create_agent(llm, tools)` just works.\n  These tools are async, so call agents with `ainvoke`.\n* Each tool call opens a fresh stdio session, so the MCP server's in-memory data resets between calls. A real server would use a database.\n\nTo use the same server in **Claude Desktop**, add this to `claude_desktop_config.json`:\n\n```json\n{ \"mcpServers\": { \"shopsphere\": { \"command\": \"python\", \"args\": [\"/full/path/to/mcp_server/store_server.py\"] } } }\n```\n\n## 7. Notes\n\n* All data is fictional and in memory. Use **♻️ Reset** in the sidebar to restore it.\n* The tool's own business rules enforce the refund limit, and the LangGraph approval node adds a human gate. In production, use both.\n* Tool inputs come from the LLM, so treat them as untrusted (see `store.calculate`: AST-based, no `eval`).\n", "app.py": "\"\"\"\nShopSphere Agent Lab — Streamlit app.\n\n  streamlit run app.py\n\nPages\n  🏠 Overview            the use case and how everything fits together\n  1 · LangChain agent    single agent with create_agent\n  2 · LangGraph agent    same agent as an explicit graph + human approval\n  3 · Multi-agent team   supervisor + 3 specialists in LangGraph\n  4 · MCP basics         the store as an MCP server; tools discovered over MCP\n  5 · Compare            one question through every approach, side by side\n\"\"\"\nimport json\nimport os\nimport uuid\n\nimport pandas as pd\nimport streamlit as st\n\nfrom core import mcp_client, store\nfrom core.llm import PROVIDERS, default_provider, get_llm\nfrom core.trace import graph_to_dot\nfrom projects import p1_langchain_agent as p1\nfrom projects import p2_langgraph_agent as p2\nfrom projects import p3_multi_agent as p3\n\nst.set_page_config(page_title=\"ShopSphere Agent Lab\", page_icon=\"🤖\", layout=\"wide\")\n\n# ------------------------------------------------------------------ styling\nst.markdown(\"\"\"\n\u003cstyle>\n.block-container {padding-top: 1.6rem;}\n.hero {background: linear-gradient(120deg,#0A2342 0%,#0E4D5C 55%,#12915E 100%); color:#F2F9F5;\n       padding: 28px 34px; border-radius: 22px; margin-bottom: 18px;}\n.hero h1 {color:#F2F9F5; margin:0 0 6px 0; font-size: 2.1rem;}\n.hero p {color:#C3DAE8; margin:0; font-size:1.05rem;}\n.badge {display:inline-block; padding:2px 10px; border-radius:999px; font-size:0.8rem; font-weight:600;\n        margin-right:6px; background:#DDF3E8; color:#0B5E3D;}\n.badge.blue {background:#DCEBFB; color:#174F96;}\n.badge.navy {background:#0A2342; color:#F2F9F5;}\n.card {background:white; border:1px solid #D3E7DC; border-radius:16px; padding:16px 18px; height:100%;\n       box-shadow:0 6px 18px rgba(10,35,66,.06);}\n.card h4 {margin:0 0 6px 0; color:#0A2342;}\n.small {color:#3D4F63; font-size:0.92rem;}\n.approval {border:2px solid #1F6FD1; background:#EEF5FD; border-radius:16px; padding:14px 18px; margin:8px 0;}\n\u003c/style>\n\"\"\", unsafe_allow_html=True)\n\nAGENT_BADGE = {\"orders_agent\": \"\", \"billing_agent\": \"blue\", \"product_agent\": \"\", \"supervisor\": \"navy\",\n               \"responder\": \"navy\", \"agent\": \"\", \"mcp_agent\": \"blue\"}\n\nSAMPLES = [\n    \"Where is my order ORD-1002?\",\n    \"Please refund ORD-1001, the headphones stopped working.\",\n    \"Is the smartwatch in stock? Suggest something similar.\",\n    \"Can I return ORD-1003? What is your return policy?\",\n    \"Please refund ORD-1006, the TV arrived with a cracked screen.\",\n    \"Show all orders for customer C-02\",\n    \"What is 8999 plus 18% GST?\",\n]\nMULTI_SAMPLES = [\n    \"Is the smartwatch in stock? Also where is ORD-1002 and can I return ORD-1003?\",\n    \"Where is ORD-1005, and please refund ORD-1001.\",\n    \"Is the Bluetooth speaker available? What's the warranty policy?\",\n]\n\n# ------------------------------------------------------------------ sidebar: model settings\nwith st.sidebar:\n    st.markdown(\"### 🤖 ShopSphere Agent Lab\")\n    page = st.radio(\"Go to\", [\"🏠 Overview\", \"1 · LangChain agent\", \"2 · LangGraph agent\",\n                              \"3 · Multi-agent team\", \"4 · MCP basics\", \"5 · Compare\"], label_visibility=\"collapsed\")\n    st.divider()\n    st.markdown(\"**Model**\")\n    names = list(PROVIDERS)\n    provider = st.selectbox(\"Provider\", names, index=names.index(default_provider()),\n                            help=\"'demo' is an offline scripted model: no API key, templated answers.\")\n    model = st.text_input(\"Model name\", value=PROVIDERS[provider][0], disabled=provider == \"demo\")\n    key_env = PROVIDERS[provider][1]\n    if key_env:\n        typed = st.text_input(f\"{key_env}\", type=\"password\", value=\"\",\n                              placeholder=\"already set in .env\" if os.getenv(key_env) else \"paste your key\")\n        if typed:\n            os.environ[key_env] = typed\n        if not os.getenv(key_env):\n            st.warning(f\"Set {key_env} (here or in .env) to use {provider}.\")\n    if PROVIDERS[provider][2] and provider not in (\"openai\",):\n        st.caption(f\"Needs `pip install {PROVIDERS[provider][2]}`\")\n    temperature = st.slider(\"Temperature\", 0.0, 1.0, 0.0, 0.1, disabled=provider == \"demo\")\n    st.divider()\n    if st.button(\"♻️ Reset store data & chats\", use_container_width=True):\n        store.reset_data()\n        for k in list(st.session_state):\n            if k.startswith((\"chat_\", \"thread_\", \"built_\", \"pending_\", \"cmp_\")):\n                del st.session_state[k]\n        st.rerun()\n    st.caption(\"Demo data: orders ORD-1001…1006, customers C-01…C-03, products P-100…P-700.\")\n\n\ndef settings_key() -> str:\n    return f\"{provider}|{model}|{temperature}\"\n\n\ndef built(name: str, builder):\n    \"\"\"Build each agent once per model setting and keep it (and its memory) in the session.\"\"\"\n    k = f\"built_{name}_{settings_key()}\"\n    if k not in st.session_state:\n        st.session_state[k] = builder(get_llm(provider, model, temperature))\n    return st.session_state[k]\n\n\ndef thread(name: str) -> str:\n    return st.session_state.setdefault(f\"thread_{name}\", uuid.uuid4().hex[:8])\n\n\n# ------------------------------------------------------------------ shared UI pieces\ndef render_trace(out: dict, expanded: bool = False):\n    head = (f\"🔍 Trace · {out.get('llm_calls', 0)} LLM calls · {out.get('tool_calls', 0)} tool calls\"\n            f\" · {out.get('latency_s', 0)} s\" + (f\" · {out['tokens']} tokens\" if out.get(\"tokens\") else \"\"))\n    with st.expander(head, expanded=expanded):\n        if not out.get(\"steps\"):\n            st.caption(\"No tools were needed.\")\n        for s in out.get(\"steps\", []):\n            badge = f'\u003cspan class=\"badge {AGENT_BADGE.get(s[\"agent\"], \"\")}\">{s[\"agent\"]}\u003c/span>'\n            if s[\"kind\"] == \"tool_call\":\n                st.markdown(f'{badge} 🛠️ calls **`{s[\"name\"]}`** `{json.dumps(s[\"detail\"], ensure_ascii=False)}`',\n                            unsafe_allow_html=True)\n            elif s[\"kind\"] == \"route\":\n                st.markdown(f'{badge} 🧭 routes to **{s[\"name\"]}** — {s[\"detail\"]}', unsafe_allow_html=True)\n            else:\n                st.markdown(f'{badge} 📦 `{s[\"name\"]}` returned', unsafe_allow_html=True)\n                st.code(s[\"detail\"], language=\"json\")\n\n\ndef show_history(key: str):\n    for m in st.session_state.setdefault(key, []):\n        with st.chat_message(m[\"role\"], avatar=\"🧑\" if m[\"role\"] == \"user\" else \"🤖\"):\n            if m.get(\"agents\"):\n                st.markdown(\" \".join(f'\u003cspan class=\"badge {AGENT_BADGE.get(a, \"\")}\">{a}\u003c/span>' for a in m[\"agents\"]),\n                            unsafe_allow_html=True)\n            st.markdown(m[\"content\"])\n            if m.get(\"trace\"):\n                render_trace(m[\"trace\"])\n\n\ndef sample_buttons(samples, key: str):\n    st.markdown(\"**Try a sample:**\")\n    cols = st.columns(2)\n    for i, s in enumerate(samples):\n        if cols[i % 2].button(s, key=f\"{key}_s{i}\", use_container_width=True):\n            st.session_state[f\"pending_{key}\"] = s\n\n\ndef take_prompt(key: str, disabled: bool = False):\n    typed = st.chat_input(\"Ask ShopSphere support…\", key=f\"input_{key}\", disabled=disabled)\n    return typed or st.session_state.pop(f\"pending_{key}\", None)\n\n\ndef safe_run(fn, *args):\n    try:\n        return fn(*args), None\n    except Exception as exc:  # show provider/key errors nicely\n        return None, exc\n\n\ndef hero(title: str, sub: str):\n    st.markdown(f'\u003cdiv class=\"hero\">\u003ch1>{title}\u003c/h1>\u003cp>{sub}\u003c/p>\u003c/div>', unsafe_allow_html=True)\n\n\n# ================================================================== PAGES\nif page == \"🏠 Overview\":\n    hero(\"🛒 ShopSphere Agent Lab\",\n         \"One industry use case — e-commerce customer support — built four ways: LangChain, LangGraph, \"\n         \"a multi-agent team, and tools served over MCP.\")\n    c = st.columns(4)\n    cards = [\n        (\"1 · LangChain agent\", \"create_agent: model + tools + prompt. The ReAct loop in one call.\"),\n        (\"2 · LangGraph agent\", \"Same agent as an explicit graph: custom state, routing, human approval for big refunds.\"),\n        (\"3 · Multi-agent team\", \"A supervisor routes to Orders, Billing and Product specialists, then one reply.\"),\n        (\"4 · MCP basics\", \"The store runs as an MCP server; the agent discovers its tools over the protocol.\"),\n    ]\n    for col, (t, d) in zip(c, cards):\n        col.markdown(f'\u003cdiv class=\"card\">\u003ch4>{t}\u003c/h4>\u003cdiv class=\"small\">{d}\u003c/div>\u003c/div>', unsafe_allow_html=True)\n    st.markdown(\"#### How the pieces connect\")\n    st.graphviz_chart(\"\"\"\ndigraph G { rankdir=LR; bgcolor=\"transparent\";\n node [shape=box, style=\"rounded,filled\", fontname=\"Helvetica\", color=\"#12915E\", fillcolor=\"#E3F5EC\", fontcolor=\"#0A2342\"];\n edge [color=\"#1F6FD1\"];\n user [label=\"Customer / Streamlit UI\", fillcolor=\"#0A2342\", fontcolor=\"white\"];\n p1 [label=\"1 · LangChain\\\\ncreate_agent\"]; p2 [label=\"2 · LangGraph\\\\nStateGraph + approval\"];\n p3 [label=\"3 · Multi-agent\\\\nsupervisor + 3 specialists\"]; mcpagent [label=\"4 · Agent with\\\\nMCP tools\", fillcolor=\"#DCEBFB\", color=\"#1F6FD1\"];\n tools [label=\"core/tools.py\\\\nLangChain @tool\"]; server [label=\"mcp_server/store_server.py\\\\nFastMCP\", fillcolor=\"#DCEBFB\", color=\"#1F6FD1\"];\n store [label=\"core/store.py\\\\norders · products · policies · refunds\", fillcolor=\"#FFFFFF\"];\n user -> p1; user -> p2; user -> p3; user -> mcpagent;\n p1 -> tools; p2 -> tools; p3 -> tools; mcpagent -> server [label=\"MCP (stdio)\"];\n tools -> store; server -> store;\n}\"\"\")\n    a, b = st.columns(2)\n    with a:\n        st.markdown(\"#### The use case\")\n        st.markdown(\"\"\"\n**ShopSphere** is a fictional Indian online store. Support requests mix several jobs:\n- 📦 *Where is my order?* → order lookup, tracking\n- 💸 *Refund this, please* → eligibility rules, refunds, **₹10,000+ needs a human**\n- 🛍️ *Is it in stock?* → inventory, restock dates, alternatives\n- 📜 *What's the policy?* → returns, shipping, warranty\n\nToday this is a human team with hand-offs; here it's one agent — or a team of agents.\n\"\"\")\n    with b:\n        st.markdown(\"#### Demo data\")\n        st.dataframe(pd.DataFrame([{\"order\": k, \"customer\": v[\"customer_id\"], \"status\": v[\"status\"],\n                                    \"items\": \", \".join(store.PRODUCTS[p][\"name\"] for p, _ in v[\"items\"]),\n                                    \"total ₹\": store.order_amount(k)} for k, v in store.ORDERS.items()]),\n                     hide_index=True, use_container_width=True)\n    st.info(\"No API key? Keep **Provider = demo** in the sidebar: a scripted offline model drives every page. \"\n            \"Pick openai / anthropic / google_genai / groq / ollama for real LLM reasoning.\", icon=\"💡\")\n\n# ------------------------------------------------------------------ 1 · LangChain\nelif page == \"1 · LangChain agent\":\n    hero(\"1 · Single agent with LangChain\", \"create_agent(model, tools, system_prompt) — the fastest way to a working ReAct agent.\")\n    agent = built(\"p1\", p1.build_langchain_agent)\n    left, right = st.columns([3, 2])\n    with left:\n        show_history(\"chat_p1\")\n        sample_buttons(SAMPLES[:6], \"p1\")\n    with right:\n        st.markdown(\"##### The whole agent\")\n        st.code(\"\"\"agent = create_agent(\n    model=llm,\n    tools=ALL_TOOLS,               # 9 @tool functions\n    system_prompt=SUPPORT_SYSTEM_PROMPT,\n    checkpointer=InMemorySaver(),  # chat memory per thread\n)\nagent.invoke({\"messages\": [(\"user\", q)]},\n             {\"configurable\": {\"thread_id\": \"t1\"}})\"\"\", language=\"python\")\n        st.markdown(\"##### …is a LangGraph graph under the hood\")\n        st.graphviz_chart(graph_to_dot(agent))\n        st.caption(\"Note: a ₹32,999 refund here is only *queued* by the tool's own rule — the agent can't pause for a human. Compare with page 2.\")\n    prompt = take_prompt(\"p1\")\n    if prompt:\n        st.session_state[\"chat_p1\"].append({\"role\": \"user\", \"content\": prompt})\n        with st.spinner(\"Agent is thinking and calling tools…\"):\n            out, err = safe_run(p1.ask, agent, prompt, thread(\"p1\"))\n        st.session_state[\"chat_p1\"].append({\"role\": \"assistant\", \"content\": out[\"answer\"] if out else f\"⚠️ {err}\",\n                                             \"trace\": out})\n        st.rerun()\n\n# ------------------------------------------------------------------ 2 · LangGraph\nelif page == \"2 · LangGraph agent\":\n    hero(\"2 · The same agent, hand-built in LangGraph\",\n         \"Custom state, conditional routing, a step limit and human-in-the-loop approval for refunds above ₹10,000.\")\n    app = built(\"p2\", p2.build_langgraph_agent)\n    left, right = st.columns([3, 2])\n    pending = st.session_state.get(\"pending_p2_approval\")\n    with left:\n        show_history(\"chat_p2\")\n        if pending:\n            st.markdown(f\"\"\"\u003cdiv class=\"approval\">\u003cb>⏸ Graph paused — supervisor approval needed\u003c/b>\u003cbr>\nRefund for \u003cb>{pending['order_id']}\u003c/b> of \u003cb>₹{pending['amount']:,}\u003c/b> (limit ₹{pending['limit']:,}).\u003cbr>\n\u003cspan class=\"small\">Reason: {pending['reason']}\u003c/span>\u003c/div>\"\"\", unsafe_allow_html=True)\n            note = st.text_input(\"Note to the agent (optional)\", key=\"p2_note\")\n            a, b = st.columns(2)\n            decision = None\n            if a.button(\"✅ Approve refund\", type=\"primary\", use_container_width=True):\n                decision = True\n            if b.button(\"❌ Reject\", use_container_width=True):\n                decision = False\n            if decision is not None:\n                with st.spinner(\"Resuming the graph…\"):\n                    out, err = safe_run(p2.resume, app, decision, thread(\"p2\"), note)\n                del st.session_state[\"pending_p2_approval\"]\n                st.session_state[\"chat_p2\"].append({\"role\": \"assistant\", \"content\": (\n                    (\"✅ *Supervisor approved.* \" if decision else \"❌ *Supervisor rejected.* \") +\n                    (out[\"answer\"] if out else f\"⚠️ {err}\")), \"trace\": out})\n                st.rerun()\n        else:\n            sample_buttons([SAMPLES[4], SAMPLES[1], SAMPLES[0], SAMPLES[2]], \"p2\")\n    with right:\n        st.markdown(\"##### The graph you build\")\n        st.graphviz_chart(graph_to_dot(app))\n        st.code(\"\"\"g = StateGraph(SupportState)       # messages + step_count + approved_orders\ng.add_node(\"agent\", agent)\ng.add_node(\"tools\", ToolNode(TOOLS))\ng.add_node(\"human_approval\", human_approval)  # calls interrupt()\ng.add_edge(START, \"agent\")\ng.add_conditional_edges(\"agent\", route_after_agent,\n                        [\"tools\", \"human_approval\", END])\ng.add_edge(\"tools\", \"agent\")\napp = g.compile(checkpointer=InMemorySaver())\n# later: app.invoke(Command(resume={\"approved\": True}), config)\"\"\", language=\"python\")\n    prompt = take_prompt(\"p2\", disabled=bool(pending))\n    if prompt:\n        st.session_state[\"chat_p2\"].append({\"role\": \"user\", \"content\": prompt})\n        with st.spinner(\"Running the graph…\"):\n            out, err = safe_run(p2.ask, app, prompt, thread(\"p2\"))\n        if out and out.get(\"interrupt\"):\n            st.session_state[\"pending_p2_approval\"] = out[\"interrupt\"]\n            st.session_state[\"chat_p2\"].append({\"role\": \"assistant\", \"trace\": out, \"content\":\n                \"I checked the order and it's eligible, but this refund is above ₹10,000 — \"\n                \"I've paused and sent it to a supervisor for approval.\"})\n        else:\n            st.session_state[\"chat_p2\"].append({\"role\": \"assistant\", \"content\": out[\"answer\"] if out else f\"⚠️ {err}\",\n                                                 \"trace\": out})\n        st.rerun()\n\n# ------------------------------------------------------------------ 3 · Multi-agent\nelif page == \"3 · Multi-agent team\":\n    hero(\"3 · A multi-agent support team\",\n         \"Supervisor → Orders · Billing · Product specialists (each with its own tools) → one customer reply.\")\n    team = built(\"p3\", p3.build_multi_agent)\n    left, right = st.columns([3, 2])\n    with left:\n        show_history(\"chat_p3\")\n        sample_buttons(MULTI_SAMPLES + [SAMPLES[0]], \"p3\")\n    with right:\n        st.markdown(\"##### Team graph\")\n        st.graphviz_chart(graph_to_dot(team))\n        st.markdown(\"\"\"\n| Specialist | Tools |\n|---|---|\n| 📦 orders_agent | get_order, list_customer_orders, create_support_ticket |\n| 💸 billing_agent | check_refund_eligibility, create_refund, search_policy, calculator |\n| 🛍️ product_agent | check_inventory, suggest_alternatives, search_policy |\n\"\"\")\n        st.caption(\"The supervisor uses structured output (a Pydantic `Route`) to choose the next specialist.\")\n    prompt = take_prompt(\"p3\")\n    if prompt:\n        st.session_state[\"chat_p3\"].append({\"role\": \"user\", \"content\": prompt})\n        with st.spinner(\"Supervisor is routing to specialists…\"):\n            out, err = safe_run(p3.ask, team, prompt, thread(\"p3\"))\n        st.session_state[\"chat_p3\"].append({\"role\": \"assistant\", \"content\": out[\"answer\"] if out else f\"⚠️ {err}\",\n                                             \"trace\": out, \"agents\": out[\"agents\"] if out else []})\n        st.rerun()\n\n# ------------------------------------------------------------------ 4 · MCP\nelif page == \"4 · MCP basics\":\n    hero(\"4 · MCP basics — tools over a protocol\",\n         \"The store runs as an MCP server. Any MCP client (Claude Desktop, IDEs, our agent) can discover and call its tools.\")\n    a, b = st.columns([3, 2])\n    with a:\n        st.graphviz_chart(\"\"\"\ndigraph G { rankdir=LR; bgcolor=\"transparent\";\n node [shape=box, style=\"rounded,filled\", fontname=\"Helvetica\", color=\"#1F6FD1\", fillcolor=\"#DCEBFB\", fontcolor=\"#0A2342\"];\n host [label=\"Host app\\\\n(Streamlit + LangChain agent)\", fillcolor=\"#0A2342\", fontcolor=\"white\"];\n client [label=\"MCP client\\\\nMultiServerMCPClient\"];\n server [label=\"MCP server\\\\nstore_server.py (FastMCP)\", fillcolor=\"#E3F5EC\", color=\"#12915E\"];\n t [label=\"tools\\\\nget_order, check_inventory…\", shape=note]; r [label=\"resources\\\\npolicy://{topic}\", shape=note]; p [label=\"prompts\\\\nrefund_reply\", shape=note];\n host -> client; client -> server [label=\"JSON-RPC over stdio\", dir=both]; server -> t; server -> r; server -> p;\n}\"\"\")\n    with b:\n        st.markdown(\"\"\"\n**Three ideas to remember**\n1. **Server** owns capabilities: *tools* (actions), *resources* (data), *prompts* (templates).\n2. **Client** connects (stdio subprocess or HTTP), lists what exists, and calls it.\n3. **Adapters** turn MCP tools into LangChain tools, so any agent can use them.\n\"\"\")\n    st.markdown(\"#### ① Discover tools\")\n    if st.button(\"🔌 Connect to the MCP server and list tools\", type=\"primary\"):\n        with st.spinner(\"Starting store_server.py over stdio…\"):\n            tools, err = safe_run(mcp_client.list_tools)\n        st.session_state[\"cmp_mcp_tools\"] = mcp_client.describe_tools(tools) if tools else str(err)\n    found = st.session_state.get(\"cmp_mcp_tools\")\n    if isinstance(found, list):\n        st.dataframe(pd.DataFrame(found), hide_index=True, use_container_width=True)\n    elif found:\n        st.error(found)\n\n    st.markdown(\"#### ② Call a tool directly (no LLM)\")\n    defaults = {\"get_order\": {\"order_id\": \"ORD-1004\"}, \"list_customer_orders\": {\"customer_id\": \"C-01\"},\n                \"check_inventory\": {\"query\": \"smartwatch\"}, \"suggest_alternatives\": {\"product_id\": \"P-200\"},\n                \"search_policy\": {\"topic\": \"warranty\"}, \"check_refund_eligibility\": {\"order_id\": \"ORD-1006\"},\n                \"calculator\": {\"expression\": \"32999*0.82\"}}\n    c1, c2 = st.columns([1, 2])\n    tname = c1.selectbox(\"Tool\", list(defaults))\n    targs = c2.text_input(\"Arguments (JSON)\", value=json.dumps(defaults[tname]), key=f\"args_{tname}\")\n    if st.button(\"▶️ Call tool over MCP\"):\n        try:\n            res, err = safe_run(mcp_client.call_tool, tname, json.loads(targs))\n            st.session_state[\"cmp_mcp_call\"] = (tname, res if res else f\"⚠️ {err}\")\n        except json.JSONDecodeError:\n            st.session_state[\"cmp_mcp_call\"] = (tname, \"⚠️ Arguments must be valid JSON.\")\n    if \"cmp_mcp_call\" in st.session_state:\n        called, res = st.session_state[\"cmp_mcp_call\"]\n        st.caption(f\"Result of `{called}` from the MCP server:\")\n        st.code(res, language=\"json\")\n\n    st.markdown(\"#### ③ Read a resource\")\n    uri = st.selectbox(\"Resource URI\", [\"policy://returns\", \"policy://refunds\", \"policy://warranty\", \"catalog://products\"])\n    if st.button(\"📄 Read resource\"):\n        res, err = safe_run(mcp_client.read_resource, uri)\n        st.session_state[\"cmp_mcp_res\"] = (uri, res if res else f\"⚠️ {err}\")\n    if \"cmp_mcp_res\" in st.session_state:\n        st.caption(f\"Contents of `{st.session_state['cmp_mcp_res'][0]}`:\")\n        st.code(st.session_state[\"cmp_mcp_res\"][1])\n\n    st.markdown(\"#### ④ Let an agent use the MCP tools\")\n    show_history(\"chat_mcp\")\n    sample_buttons([\"Can I return ORD-1003?\", \"Is the Bluetooth speaker in stock?\"], \"mcp\")\n    prompt = take_prompt(\"mcp\")\n    if prompt:\n        st.session_state[\"chat_mcp\"].append({\"role\": \"user\", \"content\": prompt})\n        with st.spinner(\"Agent is calling tools through MCP…\"):\n            out, err = safe_run(mcp_client.ask, get_llm(provider, model, temperature), prompt)\n        st.session_state[\"chat_mcp\"].append({\"role\": \"assistant\", \"content\": out[\"answer\"] if out else f\"⚠️ {err}\",\n                                              \"trace\": out})\n        st.rerun()\n    with st.expander(\"📜 Server and client code\"):\n        st.code('''# server: mcp_server/store_server.py\nfrom mcp.server.fastmcp import FastMCP\nmcp = FastMCP(\"ShopSphere Store\")\n\n@mcp.tool()\ndef get_order(order_id: str) -> str:\n    \"\"\"Look up one order by id.\"\"\"\n    return json.dumps(store.get_order(order_id))\n\nmcp.run()   # stdio''', language=\"python\")\n        st.code('''# client: core/mcp_client.py\nfrom langchain_mcp_adapters.client import MultiServerMCPClient\nclient = MultiServerMCPClient({\"shopsphere\": {\n    \"transport\": \"stdio\", \"command\": \"python\", \"args\": [\"mcp_server/store_server.py\"]}})\ntools = await client.get_tools()          # MCP tools -> LangChain tools\nagent = create_agent(llm, tools)\nawait agent.ainvoke({\"messages\": [(\"user\", \"Can I return ORD-1003?\")]})''', language=\"python\")\n\n# ------------------------------------------------------------------ 5 · Compare\nelif page == \"5 · Compare\":\n    hero(\"5 · Compare: LangChain vs LangGraph vs multi-agent\",\n         \"Send one request through every approach and compare answers, steps, tool calls and latency.\")\n    q = st.selectbox(\"Pick a request (or type your own below)\", MULTI_SAMPLES + SAMPLES)\n    custom = st.text_input(\"Custom request\", placeholder=\"e.g. Where is ORD-1005 and is the espresso machine in stock?\")\n    include_mcp = st.checkbox(\"Also run the agent with MCP tools\", value=True)\n    question = custom or q\n    if st.button(\"🚀 Run comparison\", type=\"primary\"):\n        llm = get_llm(provider, model, temperature)\n        runs = [(\"LangChain · single agent\", lambda: p1.ask(p1.build_langchain_agent(llm), question, uuid.uuid4().hex)),\n                (\"LangGraph · single agent\", None),\n                (\"LangGraph · multi-agent team\", lambda: p3.ask(p3.build_multi_agent(llm), question, uuid.uuid4().hex))]\n        if include_mcp:\n            runs.append((\"LangChain + MCP tools\", lambda: mcp_client.ask(llm, question)))\n        rows, answers = [], []\n        prog = st.progress(0.0)\n        for i, (label, fn) in enumerate(runs):\n            store.reset_data()  # same starting data for every approach\n            if label.startswith(\"LangGraph · single\"):\n                app = p2.build_langgraph_agent(llm)\n                tid = uuid.uuid4().hex\n                out, err = safe_run(p2.ask, app, question, tid)\n                paused = bool(out and out.get(\"interrupt\"))\n                if paused:\n                    out2, err = safe_run(p2.resume, app, True, tid)\n                    if out2:\n                        out2[\"latency_s\"] = round(out[\"latency_s\"] + out2[\"latency_s\"], 2)\n                        out2[\"llm_calls\"] += out[\"llm_calls\"]\n                        out = out2\n            else:\n                out, err = safe_run(fn)\n                paused = False\n            prog.progress((i + 1) / len(runs))\n            if not out:\n                rows.append({\"approach\": label, \"error\": str(err)})\n                continue\n            rows.append({\"approach\": label, \"latency (s)\": out[\"latency_s\"], \"LLM calls\": out[\"llm_calls\"],\n                         \"tool calls\": out[\"tool_calls\"], \"tokens\": out.get(\"tokens\", 0),\n                         \"agents\": \", \".join(out.get(\"agents\", [])) or \"1 agent\",\n                         \"human approval\": \"paused → auto-approved\" if paused else \"—\"})\n            answers.append((label, out))\n        st.session_state[\"cmp_result\"] = (question, rows, answers)\n\n    if \"cmp_result\" in st.session_state:\n        question, rows, answers = st.session_state[\"cmp_result\"]\n        st.markdown(f\"**Request:** {question}\")\n        df = pd.DataFrame(rows)\n        st.dataframe(df, hide_index=True, use_container_width=True)\n        if \"tool calls\" in df:\n            c1, c2 = st.columns(2)\n            c1.markdown(\"**Tool calls**\")\n            c1.bar_chart(df.set_index(\"approach\")[[\"tool calls\"]], color=\"#12915E\")\n            c2.markdown(\"**LLM calls**\")\n            c2.bar_chart(df.set_index(\"approach\")[[\"LLM calls\"]], color=\"#1F6FD1\")\n        cols = st.columns(len(answers) or 1)\n        for col, (label, out) in zip(cols, answers):\n            with col:\n                st.markdown(f'\u003cdiv class=\"card\">\u003ch4>{label}\u003c/h4>\u003c/div>', unsafe_allow_html=True)\n                st.markdown(out[\"answer\"])\n                render_trace(out)\n\n    st.markdown(\"### When to use which\")\n    st.dataframe(pd.DataFrame([\n        {\"\": \"Mental model\", \"LangChain (create_agent)\": \"Prebuilt ReAct loop\", \"LangGraph (custom graph)\": \"Your own state machine\",\n         \"Multi-agent (LangGraph)\": \"Team of specialists + router\", \"MCP\": \"Protocol for sharing tools\"},\n        {\"\": \"Lines of code\", \"LangChain (create_agent)\": \"~10\", \"LangGraph (custom graph)\": \"~60\",\n         \"Multi-agent (LangGraph)\": \"~120\", \"MCP\": \"server ~10 per tool, client ~5\"},\n        {\"\": \"Control over flow\", \"LangChain (create_agent)\": \"Low–medium (middleware)\", \"LangGraph (custom graph)\": \"Full: nodes, edges, routing\",\n         \"Multi-agent (LangGraph)\": \"Full + per-agent scopes\", \"MCP\": \"n/a — it's about tools\"},\n        {\"\": \"Human-in-the-loop\", \"LangChain (create_agent)\": \"Via HumanInTheLoopMiddleware\", \"LangGraph (custom graph)\": \"interrupt() anywhere\",\n         \"Multi-agent (LangGraph)\": \"interrupt() in any node\", \"MCP\": \"Up to the client\"},\n        {\"\": \"Cost / latency\", \"LangChain (create_agent)\": \"Lowest\", \"LangGraph (custom graph)\": \"Same as LangChain\",\n         \"Multi-agent (LangGraph)\": \"Higher: router + responder calls\", \"MCP\": \"Small process/network overhead\"},\n        {\"\": \"Best for\", \"LangChain (create_agent)\": \"Prototypes, focused tasks\", \"LangGraph (custom graph)\": \"Production flows with rules & approvals\",\n         \"Multi-agent (LangGraph)\": \"Broad domains, many tools, separate teams\", \"MCP\": \"Reusing tools across apps & vendors\"},\n    ]), hide_index=True, use_container_width=True)\n", "core/__init__.py": "", "core/demo_model.py": "\"\"\"\nDemoChatModel — an offline, scripted stand-in for an LLM.\n\nIt lets you run every page of the app with NO API key: it reads the latest user\nquestion, decides which bound tool to call next (one per turn, like a real ReAct\nagent), and writes a final answer from the tool results. It is rule-based, so\nanswers are templated — switch to a real model in the sidebar for natural replies.\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport re\nimport uuid\nfrom typing import Any\n\nfrom langchain_core.language_models.chat_models import BaseChatModel\nfrom langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage\nfrom langchain_core.outputs import ChatGeneration, ChatResult\n\nfrom core import store\n\nPOLICY_KEYS = {\"return\": \"returns\", \"refund\": \"refunds\", \"cancel\": \"cancellation\",\n               \"ship\": \"shipping\", \"deliver\": \"shipping\", \"warrant\": \"warranty\"}\n\n\ndef _has(q: str, words) -> bool:\n    return any(w in q for w in words)\n\n\ndef _last_human_index(messages: list[BaseMessage]) -> int:\n    for i in range(len(messages) - 1, -1, -1):\n        if isinstance(messages[i], HumanMessage):\n            return i\n    return -1\n\n\ndef guess_product(q: str) -> str | None:\n    best, score = None, 0\n    for pid, p in store.PRODUCTS.items():\n        if pid.lower() in q:\n            return pid\n        words = [w for w in re.findall(r\"[a-z0-9]+\", p[\"name\"].lower()) if len(w) > 2]\n        s = sum(1 for w in words if w in q)\n        if s > score:\n            best, score = p[\"name\"], s\n    return best\n\n\ndef _id_after(q: str, keywords, ids: list[tuple[int, str]]) -> str | None:\n    \"\"\"The first order id that appears after one of the keywords (else the first id).\"\"\"\n    if not ids:\n        return None\n    pos = [q.find(k) for k in keywords if k in q]\n    if pos:\n        start = min(pos)\n        after = [oid for i, oid in ids if i > start]\n        if after:\n            return after[0]\n    return ids[0][1]\n\n\ndef intents(q: str) -> dict:\n    q = q.lower()\n    ids = [(m.start(), f\"ORD-{m.group(1)}\") for m in re.finditer(r\"ord[- ]?(\\d{4})\", q)]\n    cid = re.search(r\"\\bc-?(\\d{2})\\b\", q)\n    refund = _has(q, [\"refund\", \"return\", \"money back\", \"cancel\"])\n    return {\n        \"q\": q,\n        \"order_id\": _id_after(q, [\"where\", \"status\", \"track\", \"when\", \"details\"], ids),\n        \"refund_order_id\": _id_after(q, [\"refund\", \"return\", \"money back\", \"cancel\"], ids),\n        \"customer_id\": f\"C-{cid.group(1)}\" if cid else None,\n        \"refund\": refund,\n        \"execute\": refund and _has(q, [\"please\", \"process\", \"issue\", \"initiate\", \"go ahead\", \"want\", \"do it\", \"need\"]),\n        \"status\": _has(q, [\"where\", \"status\", \"track\", \"shipped\", \"when will\", \"eta\", \"details\"]),\n        \"stock\": _has(q, [\"stock\", \"available\", \"availability\", \"inventory\", \"buy\", \"alternative\", \"similar\"]),\n        \"policy\": _has(q, [\"policy\", \"warranty\", \"shipping\", \"how long\", \"window\", \"rules\"]),\n        \"math\": _has(q, [\"gst\", \"calculate\", \"%\", \"emi\", \"split\"]),\n    }\n\n\ndef plan_next_call(question: str, done: list[tuple[str, dict, dict]], tools: set[str]):\n    \"\"\"Return (tool_name, args) for the next step, or None when it is time to answer.\"\"\"\n    it = intents(question)\n    called = {name for name, _, _ in done}\n    results = {name: res for name, _, res in done}\n    steps: list[tuple[str, dict]] = []\n\n    if it[\"customer_id\"]:\n        steps.append((\"list_customer_orders\", {\"customer_id\": it[\"customer_id\"]}))\n    if it[\"order_id\"] and (it[\"status\"] or not it[\"refund\"]):\n        steps.append((\"get_order\", {\"order_id\": it[\"order_id\"]}))\n    if it[\"refund_order_id\"] and it[\"refund\"]:\n        rid = it[\"refund_order_id\"]\n        steps.append((\"check_refund_eligibility\", {\"order_id\": rid}))\n        elig = results.get(\"check_refund_eligibility\", {})\n        if it[\"execute\"] and elig.get(\"eligible\"):\n            steps.append((\"create_refund\", {\"order_id\": rid, \"reason\": \"Customer request: \" + question[:80]}))\n    if it[\"stock\"]:\n        product = guess_product(it[\"q\"]) or question\n        steps.append((\"check_inventory\", {\"query\": product}))\n        inv = results.get(\"check_inventory\", {}).get(\"results\", [])\n        out = [r for r in inv if not r.get(\"in_stock\")]\n        if out:\n            steps.append((\"suggest_alternatives\", {\"product_id\": out[0][\"product_id\"]}))\n    if it[\"policy\"] or (it[\"refund\"] and not it[\"order_id\"]):\n        topic = next((v for k, v in POLICY_KEYS.items() if k in it[\"q\"]), \"returns\")\n        steps.append((\"search_policy\", {\"topic\": topic}))\n    if it[\"math\"]:\n        nums = [n.replace(\",\", \"\") for n in re.findall(r\"(?\u003c![\\w-])\\d[\\d,]*(?:\\.\\d+)?\", it[\"q\"])\n                if n.replace(\",\", \"\") not in {\"18\", \"1001\", \"1002\", \"1003\", \"1004\", \"1005\", \"1006\"}]\n        if nums:\n            steps.append((\"calculator\", {\"expression\": f\"{nums[0]}*1.18\"}))\n\n    for name, args in steps:\n        if name in tools and name not in called:\n            return name, args\n    return None\n\n\ndef _money(x) -> str:\n    try:\n        return f\"₹{float(x):,.0f}\" if float(x).is_integer() else f\"₹{float(x):,.2f}\"\n    except Exception:\n        return str(x)\n\n\ndef describe(name: str, r: dict) -> str:\n    if \"error\" in r:\n        return f\"⚠️ {r['error']} {r.get('reason', '')}\".strip()\n    if name == \"get_order\":\n        items = \", \".join(f\"{i['name']} ×{i['qty']}\" for i in r[\"items\"])\n        s = f\"**{r['order_id']}** ({items}, {_money(r['total'])}) is **{r['status']}**\"\n        if r.get(\"courier\"):\n            s += f\" with {r['courier']}, tracking {r['tracking']}, arriving by {r['eta']}\"\n        if r.get(\"delivered_on\"):\n            s += f\" — delivered on {r['delivered_on']}\"\n        return s + \".\"\n    if name == \"list_customer_orders\":\n        rows = \"; \".join(f\"{o['order_id']} {o['items']} ({o['status']})\" for o in r[\"orders\"])\n        return f\"{r['customer']} has {len(r['orders'])} orders: {rows}.\"\n    if name == \"check_refund_eligibility\":\n        if r[\"eligible\"]:\n            s = f\"{r['order_id']} is **eligible** for a refund of {_money(r['refund_amount'])} — {r['reason']}\"\n            if r[\"needs_human_approval\"]:\n                s += \" Because it is above ₹10,000, a supervisor must approve it.\"\n            return s\n        return f\"{r['order_id']} is **not eligible** for a refund: {r['reason']}\"\n    if name == \"create_refund\":\n        if r[\"status\"] == \"processed\":\n            return f\"Refund **{r['refund_id']}** of {_money(r['amount'])} is processed; money reaches you in {r['eta']}.\"\n        return f\"Refund **{r['refund_id']}** of {_money(r['amount'])} is **waiting for supervisor approval**. {r['note']}\"\n    if name == \"check_inventory\":\n        parts = []\n        for p in r[\"results\"]:\n            if p[\"in_stock\"]:\n                parts.append(f\"{p['name']} is in stock ({p['stock']} left) at {_money(p['price'])}\")\n            else:\n                parts.append(f\"{p['name']} is **out of stock**\" + (f\", restocking on {p['restock_date']}\" if p.get(\"restock_date\") else \"\"))\n        return \"; \".join(parts) + \".\"\n    if name == \"suggest_alternatives\":\n        if not r[\"alternatives\"]:\n            return \"No in-stock alternatives right now.\"\n        alts = \", \".join(f\"{a['name']} ({_money(a['price'])})\" for a in r[\"alternatives\"])\n        return f\"In-stock alternatives: {alts}.\"\n    if name == \"search_policy\":\n        if \"policies\" in r:\n            return \" \".join(f\"_{k.title()}:_ {v}\" for k, v in r[\"policies\"].items())\n        return r.get(\"note\", \"\")\n    if name == \"calculator\":\n        return f\"{r['expression']} = **{_money(r['result'])}** (price incl. 18% GST).\"\n    if name == \"create_support_ticket\":\n        return f\"I opened ticket **{r['ticket_id']}** for our team.\"\n    return json.dumps(r, ensure_ascii=False)\n\n\nclass DemoChatModel(BaseChatModel):\n    \"\"\"Rule-based fake LLM that still speaks the real tool-calling protocol.\"\"\"\n\n    tool_names: list[str] = []\n    persona: str = \"agent\"\n\n    @property\n    def _llm_type(self) -> str:\n        return \"shopsphere-demo\"\n\n    def bind_tools(self, tools, **kwargs: Any):\n        names = []\n        for t in tools:\n            names.append(getattr(t, \"name\", None) or (t.get(\"name\") if isinstance(t, dict) else t.__name__))\n        return self.model_copy(update={\"tool_names\": names})\n\n    def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:\n        start = _last_human_index(messages)\n        question = messages[start].content if start >= 0 else \"\"\n        if isinstance(question, list):\n            question = \" \".join(p.get(\"text\", \"\") for p in question if isinstance(p, dict))\n        calls: dict[str, tuple[str, dict]] = {}\n        done: list[tuple[str, dict, dict]] = []\n        for m in messages[start + 1:]:\n            if isinstance(m, AIMessage):\n                for tc in m.tool_calls:\n                    calls[tc[\"id\"]] = (tc[\"name\"], tc[\"args\"])\n            elif isinstance(m, ToolMessage) and m.tool_call_id in calls:\n                name, args = calls[m.tool_call_id]\n                content = m.content\n                if isinstance(content, list):  # MCP tools return content blocks\n                    content = \"\".join(b.get(\"text\", \"\") if isinstance(b, dict) else str(b) for b in content)\n                try:\n                    res = json.loads(content)\n                except Exception:\n                    res = {\"result\": str(content)}\n                done.append((name, args, res))\n\n        nxt = plan_next_call(question, done, set(self.tool_names))\n        if nxt:\n            name, args = nxt\n            msg = AIMessage(content=\"\", tool_calls=[{\"name\": name, \"args\": args, \"id\": f\"call_{uuid.uuid4().hex[:10]}\", \"type\": \"tool_call\"}])\n        else:\n            msg = AIMessage(content=self._answer(question, done))\n        msg.usage_metadata = {\"input_tokens\": 0, \"output_tokens\": 0, \"total_tokens\": 0}\n        return ChatResult(generations=[ChatGeneration(message=msg)])\n\n    def _answer(self, question: str, done) -> str:\n        if not done:\n            if self.tool_names:\n                return (\"I can help with order status, refunds, stock and store policies. \"\n                        \"Try: *Where is ORD-1002?* or *Please refund ORD-1001*.\")\n            return \"Nothing in my area for this request.\"\n        lines = [describe(name, res) for name, _, res in done]\n        return \"\\n\\n\".join(lines)\n", "core/llm.py": "\"\"\"Pick the chat model: the offline demo model, or any provider via LangChain's init_chat_model.\"\"\"\nfrom __future__ import annotations\n\nimport os\n\nfrom dotenv import load_dotenv\n\nload_dotenv()\n\n# provider -> (default model, env var holding the key, pip package)\nPROVIDERS = {\n    \"demo\": (\"scripted-offline\", None, None),\n    \"openai\": (\"gpt-4o-mini\", \"OPENAI_API_KEY\", \"langchain-openai\"),\n    \"anthropic\": (\"claude-sonnet-4-5\", \"ANTHROPIC_API_KEY\", \"langchain-anthropic\"),\n    \"google_genai\": (\"gemini-2.5-flash\", \"GOOGLE_API_KEY\", \"langchain-google-genai\"),\n    \"groq\": (\"llama-3.3-70b-versatile\", \"GROQ_API_KEY\", \"langchain-groq\"),\n    \"ollama\": (\"llama3.1\", None, \"langchain-ollama\"),\n}\n\n\ndef default_provider() -> str:\n    env = os.getenv(\"LLM_PROVIDER\")\n    if env in PROVIDERS:\n        return env\n    return \"openai\" if os.getenv(\"OPENAI_API_KEY\") else \"demo\"\n\n\ndef get_llm(provider: str = \"demo\", model: str | None = None, temperature: float = 0.0):\n    \"\"\"Return a LangChain chat model. 'demo' needs no key and no network.\"\"\"\n    if provider == \"demo\":\n        from core.demo_model import DemoChatModel\n        return DemoChatModel()\n    from langchain.chat_models import init_chat_model\n    model = model or PROVIDERS[provider][0]\n    kwargs = {\"temperature\": temperature}\n    if provider != \"ollama\":\n        kwargs[\"timeout\"] = 60\n        kwargs[\"max_retries\"] = 3  # built-in retry with backoff for 429s / 5xx\n    return init_chat_model(f\"{provider}:{model}\", **kwargs)\n", "core/mcp_client.py": "\"\"\"\nMCP client side: load the store server's tools into LangChain and use them in an agent.\n\nlangchain-mcp-adapters' MultiServerMCPClient launches/connects to MCP servers and\nconverts every MCP tool into a LangChain tool. Those tools are async, so we call\nagents with `ainvoke` and wrap with asyncio.run for Streamlit / scripts.\n\"\"\"\nfrom __future__ import annotations\n\nimport asyncio\nimport json\nimport os\nimport sys\nimport time\n\nfrom langchain.agents import create_agent\nfrom langchain_core.messages import HumanMessage\nfrom langchain_mcp_adapters.client import MultiServerMCPClient\n\nfrom core.tools import SUPPORT_SYSTEM_PROMPT\nfrom core.trace import last_turn, summarize\n\nROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))\nSERVER_PATH = os.path.join(ROOT, \"mcp_server\", \"store_server.py\")\n\nCONNECTIONS = {\n    \"shopsphere\": {\n        \"transport\": \"stdio\",            # the client starts the server as a subprocess\n        \"command\": sys.executable,\n        \"args\": [SERVER_PATH],\n    },\n    # Remote servers work the same way, e.g.:\n    # \"weather\": {\"transport\": \"streamable_http\", \"url\": \"http://localhost:8000/mcp\"},\n}\n\n\ndef client() -> MultiServerMCPClient:\n    return MultiServerMCPClient(CONNECTIONS)\n\n\nasync def _list_tools():\n    return await client().get_tools()\n\n\ndef list_tools() -> list:\n    return asyncio.run(_list_tools())\n\n\ndef describe_tools(tools) -> list[dict]:\n    rows = []\n    for t in tools:\n        schema = t.args_schema if isinstance(t.args_schema, dict) else t.args_schema.model_json_schema()\n        rows.append({\"tool\": t.name, \"description\": (t.description or \"\").split(\"\\n\")[0],\n                     \"arguments\": \", \".join(schema.get(\"properties\", {}).keys())})\n    return rows\n\n\nasync def _call_tool(name: str, args: dict):\n    tools = await client().get_tools()\n    tool = next(t for t in tools if t.name == name)\n    return await tool.ainvoke(args)\n\n\ndef call_tool(name: str, args: dict) -> str:\n    result = asyncio.run(_call_tool(name, args))\n    if isinstance(result, list):  # content blocks\n        result = \"\\n\".join(b.get(\"text\", str(b)) if isinstance(b, dict) else str(b) for b in result)\n    return result if isinstance(result, str) else json.dumps(result, ensure_ascii=False, default=str)\n\n\nasync def _read_resource(uri: str) -> str:\n    async with client().session(\"shopsphere\") as session:\n        res = await session.read_resource(uri)\n        return \"\\n\".join(getattr(c, \"text\", \"\") for c in res.contents)\n\n\ndef read_resource(uri: str) -> str:\n    return asyncio.run(_read_resource(uri))\n\n\nasync def _ask(llm, question: str) -> dict:\n    tools = await client().get_tools()\n    agent = create_agent(model=llm, tools=tools, system_prompt=SUPPORT_SYSTEM_PROMPT, name=\"mcp_agent\")\n    t0 = time.perf_counter()\n    result = await agent.ainvoke({\"messages\": [HumanMessage(question)]}, {\"recursion_limit\": 25})\n    out = summarize(last_turn(result[\"messages\"]), agent=\"mcp_agent\")\n    out[\"latency_s\"] = round(time.perf_counter() - t0, 2)\n    return out\n\n\ndef ask(llm, question: str) -> dict:\n    \"\"\"One-shot question answered by an agent whose tools all come from the MCP server.\"\"\"\n    return asyncio.run(_ask(llm, question))\n", "core/store.py": "\"\"\"\nShopSphere — a fictional Indian e-commerce store used as the industry use case.\n\nThis module is the \"back office\": plain Python business logic over in-memory data.\nIt knows nothing about LLMs. Three different front doors reuse it:\n  * core/tools.py            -> LangChain @tool wrappers (used by every agent)\n  * mcp_server/store_server.py -> the same functions exposed over MCP\n  * tests/smoke_test.py      -> direct checks\n\"\"\"\nfrom __future__ import annotations\n\nimport copy\nimport itertools\nfrom datetime import date, timedelta\n\nTODAY = date.today()\nREFUND_APPROVAL_LIMIT = 10_000  # ₹ — refunds above this need a human supervisor\nRETURN_WINDOW_DAYS = 30\n\n\ndef _ago(days: int) -> str:\n    return (TODAY - timedelta(days=days)).isoformat()\n\n\ndef _ahead(days: int) -> str:\n    return (TODAY + timedelta(days=days)).isoformat()\n\n\nCUSTOMERS = {\n    \"C-01\": {\"name\": \"Priya Sharma\", \"tier\": \"Gold\", \"city\": \"Bengaluru\"},\n    \"C-02\": {\"name\": \"Arjun Mehta\", \"tier\": \"Silver\", \"city\": \"Pune\"},\n    \"C-03\": {\"name\": \"Meera Iyer\", \"tier\": \"Gold\", \"city\": \"Chennai\"},\n}\n\nPRODUCTS = {\n    \"P-100\": {\"name\": \"Noise-cancelling headphones\", \"price\": 4999, \"stock\": 12, \"category\": \"Audio\"},\n    \"P-200\": {\"name\": \"Smartwatch Pro\", \"price\": 8999, \"stock\": 0, \"restock_date\": _ahead(6), \"category\": \"Wearables\"},\n    \"P-300\": {\"name\": \"Running shoes\", \"price\": 2499, \"stock\": 40, \"category\": \"Footwear\"},\n    \"P-400\": {\"name\": \"Espresso machine\", \"price\": 15999, \"stock\": 3, \"category\": \"Kitchen\"},\n    \"P-500\": {\"name\": \"55-inch 4K TV\", \"price\": 32999, \"stock\": 5, \"category\": \"TV\"},\n    \"P-600\": {\"name\": \"Fitness band\", \"price\": 2999, \"stock\": 25, \"category\": \"Wearables\"},\n    \"P-700\": {\"name\": \"Bluetooth speaker\", \"price\": 3499, \"stock\": 0, \"restock_date\": _ahead(10), \"category\": \"Audio\"},\n}\n\n_BASE_ORDERS = {\n    \"ORD-1001\": {\"customer_id\": \"C-01\", \"items\": [[\"P-100\", 1]], \"status\": \"delivered\", \"delivered_on\": _ago(9), \"payment\": \"UPI\"},\n    \"ORD-1002\": {\"customer_id\": \"C-01\", \"items\": [[\"P-200\", 1]], \"status\": \"shipped\", \"eta\": _ahead(2),\n                 \"courier\": \"BlueDart\", \"tracking\": \"BD7781223\", \"payment\": \"Card\"},\n    \"ORD-1003\": {\"customer_id\": \"C-02\", \"items\": [[\"P-300\", 2]], \"status\": \"delivered\", \"delivered_on\": _ago(45), \"payment\": \"Card\"},\n    \"ORD-1004\": {\"customer_id\": \"C-03\", \"items\": [[\"P-400\", 1]], \"status\": \"processing\", \"payment\": \"Net banking\"},\n    \"ORD-1005\": {\"customer_id\": \"C-02\", \"items\": [[\"P-100\", 1], [\"P-600\", 1]], \"status\": \"delivered\", \"delivered_on\": _ago(3), \"payment\": \"UPI\"},\n    \"ORD-1006\": {\"customer_id\": \"C-03\", \"items\": [[\"P-500\", 1]], \"status\": \"delivered\", \"delivered_on\": _ago(4), \"payment\": \"Card\"},\n}\n\nPOLICIES = {\n    \"returns\": \"Items can be returned within 30 days of delivery if unused and in original packaging. \"\n               \"Damaged or defective items can be returned within 30 days with a photo.\",\n    \"refunds\": \"Refunds go back to the original payment method: UPI in 2-3 business days, cards and net banking \"\n               \"in 5-7 business days. Refunds above ₹10,000 need approval from a human supervisor.\",\n    \"cancellation\": \"Orders can be cancelled free of charge until they ship. Cancelled processing orders are refunded in full.\",\n    \"shipping\": \"Free standard shipping (3-5 days) on orders above ₹999. Express delivery (1-2 days) costs ₹149.\",\n    \"warranty\": \"Electronics carry a 1-year manufacturer warranty. Gold members get an extra 6 months.\",\n}\n\nORDERS: dict = {}\nREFUNDS: list = []\nTICKETS: list = []\n_ids = itertools.count(1)\n\n\ndef reset_data() -> None:\n    \"\"\"Restore the demo data (used by the UI's reset button and before comparisons).\"\"\"\n    global _ids\n    ORDERS.clear()\n    ORDERS.update(copy.deepcopy(_BASE_ORDERS))\n    REFUNDS.clear()\n    TICKETS.clear()\n    _ids = itertools.count(1)\n\n\nreset_data()\n\n\n# ---------------------------------------------------------------- helpers\ndef _norm_order(order_id: str) -> str:\n    oid = order_id.strip().upper()\n    if oid.isdigit():\n        oid = f\"ORD-{oid}\"\n    return oid\n\n\ndef order_amount(order_id: str) -> int | None:\n    order = ORDERS.get(_norm_order(order_id))\n    if not order:\n        return None\n    return sum(PRODUCTS[pid][\"price\"] * qty for pid, qty in order[\"items\"])\n\n\ndef _refund_eta(payment: str) -> str:\n    return \"2-3 business days\" if payment == \"UPI\" else \"5-7 business days\"\n\n\n# ---------------------------------------------------------------- business functions\ndef get_order(order_id: str) -> dict:\n    oid = _norm_order(order_id)\n    order = ORDERS.get(oid)\n    if not order:\n        return {\"error\": f\"No order found with id {oid}. Order ids look like ORD-1001.\"}\n    cust = CUSTOMERS[order[\"customer_id\"]]\n    out = {\n        \"order_id\": oid,\n        \"customer\": f'{cust[\"name\"]} ({order[\"customer_id\"]}, {cust[\"tier\"]})',\n        \"status\": order[\"status\"],\n        \"items\": [{\"product_id\": pid, \"name\": PRODUCTS[pid][\"name\"], \"qty\": qty, \"unit_price\": PRODUCTS[pid][\"price\"]}\n                  for pid, qty in order[\"items\"]],\n        \"total\": order_amount(oid),\n        \"payment\": order[\"payment\"],\n    }\n    for key in (\"delivered_on\", \"eta\", \"courier\", \"tracking\"):\n        if key in order:\n            out[key] = order[key]\n    return out\n\n\ndef list_customer_orders(customer_id: str) -> dict:\n    cid = customer_id.strip().upper()\n    if cid not in CUSTOMERS:\n        return {\"error\": f\"No customer {cid}. Customer ids look like C-01.\"}\n    orders = [{\"order_id\": oid, \"status\": o[\"status\"], \"total\": order_amount(oid),\n               \"items\": \", \".join(PRODUCTS[p][\"name\"] for p, _ in o[\"items\"])}\n              for oid, o in ORDERS.items() if o[\"customer_id\"] == cid]\n    return {\"customer\": CUSTOMERS[cid][\"name\"], \"customer_id\": cid, \"orders\": orders}\n\n\ndef check_inventory(query: str) -> dict:\n    q = query.strip().lower()\n    hits = []\n    for pid, p in PRODUCTS.items():\n        words = [w for w in q.replace(\"-\", \" \").split() if len(w) > 2]\n        if q == pid.lower() or q in p[\"name\"].lower() or any(w in p[\"name\"].lower() for w in words):\n            item = {\"product_id\": pid, \"name\": p[\"name\"], \"price\": p[\"price\"], \"stock\": p[\"stock\"],\n                    \"in_stock\": p[\"stock\"] > 0}\n            if p[\"stock\"] == 0 and \"restock_date\" in p:\n                item[\"restock_date\"] = p[\"restock_date\"]\n            hits.append(item)\n    if not hits:\n        return {\"error\": f\"No product matches '{query}'.\", \"catalog\": [p[\"name\"] for p in PRODUCTS.values()]}\n    return {\"results\": hits}\n\n\ndef suggest_alternatives(product_id: str) -> dict:\n    pid = product_id.strip().upper()\n    if pid not in PRODUCTS:\n        return {\"error\": f\"Unknown product {pid}\"}\n    cat = PRODUCTS[pid][\"category\"]\n    alts = [{\"product_id\": k, \"name\": v[\"name\"], \"price\": v[\"price\"], \"stock\": v[\"stock\"]}\n            for k, v in PRODUCTS.items() if v[\"category\"] == cat and k != pid and v[\"stock\"] > 0]\n    return {\"for\": PRODUCTS[pid][\"name\"], \"alternatives\": alts}\n\n\ndef search_policy(topic: str) -> dict:\n    t = topic.lower()\n    matches = {k: v for k, v in POLICIES.items() if k in t or t in k or any(w in v.lower() for w in t.split() if len(w) > 4)}\n    if not matches:\n        return {\"topics\": list(POLICIES), \"note\": f\"No policy matched '{topic}'.\"}\n    return {\"policies\": matches}\n\n\ndef check_refund_eligibility(order_id: str) -> dict:\n    oid = _norm_order(order_id)\n    order = ORDERS.get(oid)\n    if not order:\n        return {\"error\": f\"No order found with id {oid}.\"}\n    amount = order_amount(oid)\n    base = {\"order_id\": oid, \"refund_amount\": amount, \"payment\": order[\"payment\"],\n            \"refund_eta\": _refund_eta(order[\"payment\"]),\n            \"needs_human_approval\": amount > REFUND_APPROVAL_LIMIT}\n    status = order[\"status\"]\n    if status in (\"refunded\", \"refund_pending_approval\"):\n        return {**base, \"eligible\": False, \"reason\": f\"A refund already exists for this order ({status}).\"}\n    if status == \"processing\":\n        return {**base, \"eligible\": True, \"reason\": \"Order has not shipped yet, so it can be cancelled for a full refund.\"}\n    if status == \"shipped\":\n        return {**base, \"eligible\": False, \"reason\": \"Order is in transit. A return can be raised once it is delivered.\"}\n    days = (TODAY - date.fromisoformat(order[\"delivered_on\"])).days\n    if days \u003c= RETURN_WINDOW_DAYS:\n        return {**base, \"eligible\": True, \"reason\": f\"Delivered {days} days ago, within the {RETURN_WINDOW_DAYS}-day return window.\"}\n    return {**base, \"eligible\": False, \"reason\": f\"Delivered {days} days ago, outside the {RETURN_WINDOW_DAYS}-day return window.\"}\n\n\ndef create_refund(order_id: str, reason: str, approved: bool = False) -> dict:\n    \"\"\"approved=True means a human supervisor already signed off (LangGraph's approval node).\"\"\"\n    check = check_refund_eligibility(order_id)\n    if \"error\" in check:\n        return check\n    if not check[\"eligible\"]:\n        return {\"error\": \"Refund not created.\", \"reason\": check[\"reason\"]}\n    oid = check[\"order_id\"]\n    rid = f\"RF-{5000 + next(_ids)}\"\n    if check[\"needs_human_approval\"] and not approved:\n        status = \"pending_approval\"\n        ORDERS[oid][\"status\"] = \"refund_pending_approval\"\n        note = f\"Amount is above ₹{REFUND_APPROVAL_LIMIT:,}, so a human supervisor must approve it.\"\n    else:\n        status = \"processed\"\n        ORDERS[oid][\"status\"] = \"refunded\"\n        note = \"Approved by supervisor.\" if approved else \"Auto-approved (under the limit).\"\n    refund = {\"refund_id\": rid, \"order_id\": oid, \"amount\": check[\"refund_amount\"], \"status\": status,\n              \"eta\": check[\"refund_eta\"], \"reason\": reason, \"note\": note}\n    REFUNDS.append(refund)\n    return refund\n\n\ndef create_support_ticket(summary: str, priority: str = \"normal\") -> dict:\n    tid = f\"TK-{8000 + next(_ids)}\"\n    ticket = {\"ticket_id\": tid, \"summary\": summary, \"priority\": priority, \"status\": \"open\"}\n    TICKETS.append(ticket)\n    return ticket\n\n\ndef calculate(expression: str) -> dict:\n    import ast\n    import operator as op\n    ops = {ast.Add: op.add, ast.Sub: op.sub, ast.Mult: op.mul, ast.Div: op.truediv,\n           ast.Pow: op.pow, ast.USub: op.neg, ast.Mod: op.mod}\n\n    def ev(n):\n        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)):\n            return n.value\n        if isinstance(n, ast.BinOp) and type(n.op) in ops:\n            return ops[type(n.op)](ev(n.left), ev(n.right))\n        if isinstance(n, ast.UnaryOp) and type(n.op) in ops:\n            return ops[type(n.op)](ev(n.operand))\n        raise ValueError(\"Only numbers and + - * / ** % are allowed\")\n\n    try:\n        value = ev(ast.parse(expression.replace(\",\", \"\"), mode=\"eval\").body)\n        return {\"expression\": expression, \"result\": round(value, 4)}\n    except Exception as exc:  # returned to the LLM as an observation\n        return {\"error\": str(exc), \"expression\": expression}\n", "core/tools.py": "\"\"\"\nLangChain tools for the ShopSphere use case.\n\nA tool = a Python function + a name + a docstring + typed arguments.\n@tool turns the signature and docstring into the JSON schema the LLM sees,\nso write the docstring for the model: what it does and when to use it.\n\"\"\"\nimport json\n\nfrom langchain_core.tools import tool\n\nfrom core import store\n\n\ndef _j(data: dict) -> str:\n    return json.dumps(data, ensure_ascii=False)\n\n\n@tool\ndef get_order(order_id: str) -> str:\n    \"\"\"Look up one order by id (e.g. ORD-1002): status, items, total, delivery date or ETA and tracking.\"\"\"\n    return _j(store.get_order(order_id))\n\n\n@tool\ndef list_customer_orders(customer_id: str) -> str:\n    \"\"\"List every order of a customer by customer id (e.g. C-01).\"\"\"\n    return _j(store.list_customer_orders(customer_id))\n\n\n@tool\ndef check_inventory(query: str) -> str:\n    \"\"\"Check stock, price and restock date for a product, by product id (P-200) or name (e.g. 'smartwatch').\"\"\"\n    return _j(store.check_inventory(query))\n\n\n@tool\ndef suggest_alternatives(product_id: str) -> str:\n    \"\"\"Suggest in-stock products from the same category as the given product id. Use when an item is out of stock.\"\"\"\n    return _j(store.suggest_alternatives(product_id))\n\n\n@tool\ndef search_policy(topic: str) -> str:\n    \"\"\"Search store policies. Topics: returns, refunds, cancellation, shipping, warranty.\"\"\"\n    return _j(store.search_policy(topic))\n\n\n@tool\ndef check_refund_eligibility(order_id: str) -> str:\n    \"\"\"Check whether an order can be refunded, how much, how long it takes and whether a human must approve it.\n    Always call this before create_refund.\"\"\"\n    return _j(store.check_refund_eligibility(order_id))\n\n\n@tool\ndef create_refund(order_id: str, reason: str) -> str:\n    \"\"\"Create a refund for an eligible order. Only call after check_refund_eligibility says eligible\n    and the customer clearly asked for the refund.\"\"\"\n    return _j(store.create_refund(order_id, reason))\n\n\n@tool\ndef create_support_ticket(summary: str, priority: str = \"normal\") -> str:\n    \"\"\"Open a ticket for a human support agent when you cannot resolve the issue. priority: low, normal or high.\"\"\"\n    return _j(store.create_support_ticket(summary, priority))\n\n\n@tool\ndef calculator(expression: str) -> str:\n    \"\"\"Evaluate arithmetic such as '4999*1.18' or '(8999-500)/3'. Use for any math instead of guessing.\"\"\"\n    return _j(store.calculate(expression))\n\n\nORDER_TOOLS = [get_order, list_customer_orders, create_support_ticket]\nBILLING_TOOLS = [check_refund_eligibility, create_refund, search_policy, calculator]\nPRODUCT_TOOLS = [check_inventory, suggest_alternatives, search_policy]\nALL_TOOLS = [get_order, list_customer_orders, check_inventory, suggest_alternatives, search_policy,\n             check_refund_eligibility, create_refund, create_support_ticket, calculator]\n\nSUPPORT_SYSTEM_PROMPT = \"\"\"You are ShopSphere's customer-support agent for an Indian e-commerce store.\nUse the tools to look up real data — never invent order details, prices, stock or policies.\nRules:\n- Before creating a refund, call check_refund_eligibility. Only create a refund if the customer asked for one.\n- Use the calculator for any arithmetic. Prices are in Indian rupees (₹).\n- If you cannot help, open a support ticket.\nAnswer in a short, friendly way and include the key numbers (amounts, dates, ids).\"\"\"\n", "core/trace.py": "\"\"\"Turn a list of LangChain messages into a readable trace + metrics for the UI.\"\"\"\nfrom __future__ import annotations\n\nfrom langchain_core.messages import AIMessage, HumanMessage, ToolMessage\n\n\ndef last_turn(messages: list) -> list:\n    for i in range(len(messages) - 1, -1, -1):\n        if isinstance(messages[i], HumanMessage):\n            return messages[i + 1:]\n    return messages\n\n\ndef summarize(messages: list, agent: str | None = None) -> dict:\n    \"\"\"Steps, LLM calls, tool calls and tokens for the messages of one run.\"\"\"\n    steps, llm_calls, tool_calls, tokens = [], 0, 0, 0\n    for m in messages:\n        if isinstance(m, AIMessage):\n            llm_calls += 1\n            usage = getattr(m, \"usage_metadata\", None) or {}\n            tokens += usage.get(\"total_tokens\", 0) or 0\n            for tc in m.tool_calls:\n                tool_calls += 1\n                steps.append({\"agent\": agent or m.name or \"agent\", \"kind\": \"tool_call\", \"name\": tc[\"name\"], \"detail\": tc[\"args\"]})\n        elif isinstance(m, ToolMessage):\n            content = m.content\n            if isinstance(content, list):  # MCP tools return content blocks\n                content = \"\".join(b.get(\"text\", \"\") if isinstance(b, dict) else str(b) for b in content)\n            steps.append({\"agent\": agent or \"tools\", \"kind\": \"tool_result\", \"name\": m.name or \"tool\", \"detail\": content[:600]})\n    final = \"\"\n    for m in reversed(messages):\n        if isinstance(m, AIMessage) and not m.tool_calls and m.content:\n            final = m.content if isinstance(m.content, str) else str(m.content)\n            break\n    return {\"steps\": steps, \"llm_calls\": llm_calls, \"tool_calls\": tool_calls, \"tokens\": tokens, \"answer\": final}\n\n\ndef merge(parts: list[dict]) -> dict:\n    out = {\"steps\": [], \"llm_calls\": 0, \"tool_calls\": 0, \"tokens\": 0}\n    for p in parts:\n        out[\"steps\"] += p.get(\"steps\", [])\n        for k in (\"llm_calls\", \"tool_calls\", \"tokens\"):\n            out[k] += p.get(k, 0)\n    return out\n\n\ndef graph_to_dot(compiled, title: str = \"\") -> str:\n    \"\"\"Graphviz DOT for any compiled LangGraph graph (create_agent graphs too).\"\"\"\n    g = compiled.get_graph()\n    lines = ['digraph G {', 'rankdir=TB; bgcolor=\"transparent\";',\n             'node [shape=box, style=\"rounded,filled\", fontname=\"Helvetica\", fontsize=12, color=\"#12915E\", fillcolor=\"#E3F5EC\", fontcolor=\"#0A2342\"];',\n             'edge [color=\"#1F6FD1\", fontname=\"Helvetica\", fontsize=10];']\n    for nid in g.nodes:\n        label = nid.replace(\"__start__\", \"START\").replace(\"__end__\", \"END\")\n        if nid in (\"__start__\", \"__end__\"):\n            lines.append(f'\"{nid}\" [label=\"{label}\", shape=oval, fillcolor=\"#0A2342\", fontcolor=\"white\", color=\"#0A2342\"];')\n        else:\n            lines.append(f'\"{nid}\" [label=\"{label}\"];')\n    for e in g.edges:\n        style = 'style=dashed' if e.conditional else ''\n        lab = f'label=\"{e.data}\"' if e.data and isinstance(e.data, str) else ''\n        attrs = \", \".join(a for a in (style, lab) if a)\n        lines.append(f'\"{e.source}\" -> \"{e.target}\" [{attrs}];')\n    lines.append(\"}\")\n    return \"\\n\".join(lines)\n", "mcp_server/__init__.py": "", "mcp_server/store_server.py": "\"\"\"\nMCP basics — the ShopSphere store as an MCP server.\n\nMCP (Model Context Protocol) separates WHO HAS the tools (a server) from WHO USES them\n(an AI app / agent = the client). Write the server once; any MCP client — Claude Desktop,\nCursor, VS Code, or our LangChain agent via langchain-mcp-adapters — can use it.\n\nA server exposes three kinds of things:\n  * tools      -> functions the model can call          (@mcp.tool)\n  * resources  -> read-only data the app can load        (@mcp.resource)\n  * prompts    -> reusable prompt templates              (@mcp.prompt)\n\nRun it:\n  python mcp_server/store_server.py            # stdio (how the Streamlit app launches it)\n  python mcp_server/store_server.py --http     # streamable HTTP on http://127.0.0.1:8000/mcp\nInspect it:\n  npx @modelcontextprotocol/inspector python mcp_server/store_server.py\n\"\"\"\nimport json\nimport os\nimport sys\n\nsys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))\n\nfrom mcp.server.fastmcp import FastMCP  # noqa: E402\n\nfrom core import store  # noqa: E402\n\nmcp = FastMCP(\"ShopSphere Store\")\n\n\n# ---------------------------------------------------------------- tools\n@mcp.tool()\ndef get_order(order_id: str) -> str:\n    \"\"\"Look up one order by id (e.g. ORD-1002): status, items, total, delivery date or ETA and tracking.\"\"\"\n    return json.dumps(store.get_order(order_id), ensure_ascii=False)\n\n\n@mcp.tool()\ndef list_customer_orders(customer_id: str) -> str:\n    \"\"\"List every order of a customer by customer id (e.g. C-01).\"\"\"\n    return json.dumps(store.list_customer_orders(customer_id), ensure_ascii=False)\n\n\n@mcp.tool()\ndef check_inventory(query: str) -> str:\n    \"\"\"Check stock, price and restock date for a product, by product id (P-200) or name (e.g. 'smartwatch').\"\"\"\n    return json.dumps(store.check_inventory(query), ensure_ascii=False)\n\n\n@mcp.tool()\ndef suggest_alternatives(product_id: str) -> str:\n    \"\"\"Suggest in-stock products from the same category as the given product id.\"\"\"\n    return json.dumps(store.suggest_alternatives(product_id), ensure_ascii=False)\n\n\n@mcp.tool()\ndef search_policy(topic: str) -> str:\n    \"\"\"Search store policies. Topics: returns, refunds, cancellation, shipping, warranty.\"\"\"\n    return json.dumps(store.search_policy(topic), ensure_ascii=False)\n\n\n@mcp.tool()\ndef check_refund_eligibility(order_id: str) -> str:\n    \"\"\"Check whether an order can be refunded, how much and whether a human must approve it.\"\"\"\n    return json.dumps(store.check_refund_eligibility(order_id), ensure_ascii=False)\n\n\n@mcp.tool()\ndef calculator(expression: str) -> str:\n    \"\"\"Evaluate arithmetic such as '4999*1.18'.\"\"\"\n    return json.dumps(store.calculate(expression), ensure_ascii=False)\n\n\n# ---------------------------------------------------------------- resources\n@mcp.resource(\"policy://{topic}\")\ndef policy(topic: str) -> str:\n    \"\"\"The full text of one store policy (returns, refunds, cancellation, shipping, warranty).\"\"\"\n    return store.POLICIES.get(topic, f\"Unknown topic. Try one of: {', '.join(store.POLICIES)}\")\n\n\n@mcp.resource(\"catalog://products\")\ndef catalog() -> str:\n    \"\"\"The product catalogue as JSON.\"\"\"\n    return json.dumps(store.PRODUCTS, ensure_ascii=False, indent=2)\n\n\n# ---------------------------------------------------------------- prompts\n@mcp.prompt()\ndef refund_reply(order_id: str) -> str:\n    \"\"\"A template for answering a refund request.\"\"\"\n    return (f\"A customer asks for a refund on {order_id}. Check eligibility with the tools, \"\n            \"then reply in two friendly sentences with the amount and timeline.\")\n\n\nif __name__ == \"__main__\":\n    if \"--http\" in sys.argv:\n        mcp.run(transport=\"streamable-http\")\n    else:\n        mcp.run()  # stdio\n", "projects/__init__.py": "", "projects/p1_langchain_agent.py": "\"\"\"\nPROJECT 1 — A single support agent with LangChain (create_agent).\n\nLangChain 1.x gives you a ready-made ReAct agent in one call: model + tools +\nsystem prompt. You get the loop (think -> call tool -> observe -> repeat) for free.\nUnder the hood create_agent builds a LangGraph graph, which is why it accepts a\ncheckpointer for conversation memory.\n\nRun from the project root:   python -m projects.p1_langchain_agent\n\"\"\"\nfrom __future__ import annotations\n\nimport time\n\nfrom langchain.agents import create_agent\nfrom langchain_core.messages import HumanMessage\nfrom langgraph.checkpoint.memory import InMemorySaver\n\nfrom core.tools import ALL_TOOLS, SUPPORT_SYSTEM_PROMPT\nfrom core.trace import last_turn, summarize\n\n\ndef build_langchain_agent(llm, tools=None):\n    return create_agent(\n        model=llm,\n        tools=tools or ALL_TOOLS,\n        system_prompt=SUPPORT_SYSTEM_PROMPT,\n        checkpointer=InMemorySaver(),   # remembers the chat per thread_id\n        name=\"langchain_support_agent\",\n    )\n\n\ndef ask(agent, question: str, thread_id: str = \"demo\") -> dict:\n    config = {\"configurable\": {\"thread_id\": thread_id}, \"recursion_limit\": 25}\n    t0 = time.perf_counter()\n    result = agent.invoke({\"messages\": [HumanMessage(question)]}, config)\n    out = summarize(last_turn(result[\"messages\"]), agent=\"agent\")\n    out[\"latency_s\"] = round(time.perf_counter() - t0, 2)\n    return out\n\n\nif __name__ == \"__main__\":\n    from core.llm import default_provider, get_llm\n    agent = build_langchain_agent(get_llm(default_provider()))\n    for q in [\"Where is my order ORD-1002?\", \"Please refund ORD-1001, the headphones stopped working.\"]:\n        r = ask(agent, q)\n        print(f\"\\nYOU: {q}\\nAGENT: {r['answer']}\\n  tools used: {[s['name'] for s in r['steps'] if s['kind']=='tool_call']}\")\n", "projects/p2_langgraph_agent.py": "\"\"\"\nPROJECT 2 — The same support agent, hand-built as a LangGraph graph.\n\nWhy bother when create_agent exists? Because a graph lets you control the loop:\n  * custom state      -> step_count, approved_orders live next to the messages\n  * custom routing    -> big refunds go to a human-approval node, not straight to tools\n  * human-in-the-loop -> interrupt() pauses the graph; Command(resume=...) continues it\n  * hard step limit   -> the graph stops itself after MAX_STEPS model calls\n\nGraph:  START -> agent -> (tools | human_approval | END);  tools -> agent;\n        human_approval -> tools (approved) or agent (rejected)\n\nRun from the project root:   python -m projects.p2_langgraph_agent\n\"\"\"\nimport json\nimport operator\nimport time\nfrom typing import Annotated, Literal\n\nfrom langchain_core.messages import HumanMessage, SystemMessage, ToolMessage\nfrom langchain_core.tools import tool\nfrom langgraph.checkpoint.memory import InMemorySaver\nfrom langgraph.graph import END, START, MessagesState, StateGraph\nfrom langgraph.prebuilt import InjectedState, ToolNode\nfrom langgraph.types import Command, interrupt\n\nfrom core import store\nfrom core.tools import (SUPPORT_SYSTEM_PROMPT, calculator, check_inventory, check_refund_eligibility,\n                        create_support_ticket, get_order, list_customer_orders, search_policy,\n                        suggest_alternatives)\nfrom core.trace import last_turn, summarize\n\nMAX_STEPS = 12\n\n\n# ------------------------------------------------------------------ state\nclass SupportState(MessagesState):\n    approved_orders: Annotated[list[str], operator.add]   # reducer: lists are appended\n    step_count: int\n\n\n# ------------------------------------------------------------------ a graph-aware tool\n@tool\ndef create_refund(order_id: str, reason: str, state: Annotated[dict, InjectedState]) -> str:\n    \"\"\"Create a refund for an eligible order. Only call after check_refund_eligibility says eligible\n    and the customer clearly asked for the refund.\"\"\"\n    # InjectedState: the graph passes its state in; the LLM never sees or sets this argument.\n    approved = order_id.strip().upper() in state.get(\"approved_orders\", [])\n    return json.dumps(store.create_refund(order_id, reason, approved=approved), ensure_ascii=False)\n\n\nTOOLS = [get_order, list_customer_orders, check_inventory, suggest_alternatives, search_policy,\n         check_refund_eligibility, create_refund, create_support_ticket, calculator]\n\n\ndef build_langgraph_agent(llm):\n    llm_with_tools = llm.bind_tools(TOOLS)\n\n    # ---------------- nodes\n    def agent(state: SupportState):\n        reply = llm_with_tools.invoke([SystemMessage(SUPPORT_SYSTEM_PROMPT)] + state[\"messages\"])\n        return {\"messages\": [reply], \"step_count\": state.get(\"step_count\", 0) + 1}\n\n    def human_approval(state: SupportState) -> Command[Literal[\"tools\", \"agent\"]]:\n        last = state[\"messages\"][-1]\n        call = next(tc for tc in last.tool_calls if tc[\"name\"] == \"create_refund\")\n        oid = call[\"args\"][\"order_id\"].strip().upper()\n        decision = interrupt({            # \u003c- the graph pauses here until a human answers\n            \"type\": \"refund_approval\",\n            \"order_id\": oid,\n            \"amount\": store.order_amount(oid),\n            \"reason\": call[\"args\"].get(\"reason\", \"\"),\n            \"limit\": store.REFUND_APPROVAL_LIMIT,\n        })\n        if decision.get(\"approved\"):\n            return Command(goto=\"tools\", update={\"approved_orders\": [oid]})\n        note = decision.get(\"note\") or \"Rejected by supervisor.\"\n        rejected = [ToolMessage(content=json.dumps({\"error\": \"Refund rejected by a human supervisor.\", \"note\": note}),\n                                tool_call_id=tc[\"id\"], name=tc[\"name\"]) for tc in last.tool_calls]\n        return Command(goto=\"agent\", update={\"messages\": rejected})\n\n    # ---------------- routing\n    def route_after_agent(state: SupportState) -> Literal[\"tools\", \"human_approval\", \"__end__\"]:\n        last = state[\"messages\"][-1]\n        if not last.tool_calls or state.get(\"step_count\", 0) >= MAX_STEPS:\n            return END\n        for tc in last.tool_calls:\n            if tc[\"name\"] == \"create_refund\":\n                oid = tc[\"args\"].get(\"order_id\", \"\").strip().upper()\n                amount = store.order_amount(oid) or 0\n                if amount > store.REFUND_APPROVAL_LIMIT and oid not in state.get(\"approved_orders\", []):\n                    return \"human_approval\"\n        return \"tools\"\n\n    # ---------------- graph\n    g = StateGraph(SupportState)\n    g.add_node(\"agent\", agent)\n    g.add_node(\"tools\", ToolNode(TOOLS))\n    g.add_node(\"human_approval\", human_approval)\n    g.add_edge(START, \"agent\")\n    g.add_conditional_edges(\"agent\", route_after_agent, [\"tools\", \"human_approval\", END])\n    g.add_edge(\"tools\", \"agent\")\n    return g.compile(checkpointer=InMemorySaver())   # checkpointer = memory + pause/resume\n\n\ndef _finish(app, result, config, t0) -> dict:\n    state = app.get_state(config)\n    out = summarize(last_turn(state.values[\"messages\"]), agent=\"agent\")\n    out[\"latency_s\"] = round(time.perf_counter() - t0, 2)\n    out[\"interrupt\"] = result[\"__interrupt__\"][0].value if result.get(\"__interrupt__\") else None\n    return out\n\n\ndef ask(app, question: str, thread_id: str = \"demo\") -> dict:\n    config = {\"configurable\": {\"thread_id\": thread_id}, \"recursion_limit\": 40}\n    t0 = time.perf_counter()\n    result = app.invoke({\"messages\": [HumanMessage(question)], \"step_count\": 0}, config)\n    return _finish(app, result, config, t0)\n\n\ndef resume(app, approved: bool, thread_id: str = \"demo\", note: str = \"\") -> dict:\n    config = {\"configurable\": {\"thread_id\": thread_id}, \"recursion_limit\": 40}\n    t0 = time.perf_counter()\n    result = app.invoke(Command(resume={\"approved\": approved, \"note\": note}), config)\n    return _finish(app, result, config, t0)\n\n\nif __name__ == \"__main__\":\n    from core.llm import default_provider, get_llm\n    app = build_langgraph_agent(get_llm(default_provider()))\n    r = ask(app, \"Please refund ORD-1006, the TV arrived with a cracked screen.\", \"cli\")\n    print(\"AGENT:\", r[\"answer\"] or \"(paused)\")\n    if r[\"interrupt\"]:\n        print(\"\\n⏸  Graph paused for approval:\", r[\"interrupt\"])\n        ok = input(\"Approve refund? [y/N] \").strip().lower() == \"y\"\n        r = resume(app, ok, \"cli\")\n        print(\"AGENT:\", r[\"answer\"])\n", "projects/p3_multi_agent.py": "\"\"\"\nPROJECT 3 — A multi-agent support team in LangGraph (supervisor pattern).\n\nInstead of one agent holding every tool, three specialists each own a few tools:\n  orders_agent   -> get_order, list_customer_orders, create_support_ticket\n  billing_agent  -> check_refund_eligibility, create_refund, search_policy, calculator\n  product_agent  -> check_inventory, suggest_alternatives, search_policy\n\nA supervisor reads the conversation and routes to the next specialist (or FINISH).\nA responder then writes one customer-facing reply from the specialists' notes.\n\nGraph:  START -> supervisor -> {orders_agent | billing_agent | product_agent} -> supervisor ...\n                supervisor -> responder -> END\n\nRun from the project root:   python -m projects.p3_multi_agent\n\"\"\"\nimport time\nfrom typing import Annotated, Literal\n\nfrom langchain.agents import create_agent\nfrom langchain_core.messages import AIMessage, HumanMessage, SystemMessage\nfrom langgraph.checkpoint.memory import InMemorySaver\nfrom langgraph.graph import END, START, MessagesState, StateGraph\nfrom langgraph.types import Command\nfrom pydantic import BaseModel, Field\n\nfrom core.demo_model import DemoChatModel, intents\nfrom core.tools import BILLING_TOOLS, ORDER_TOOLS, PRODUCT_TOOLS\nfrom core.trace import merge, summarize\n\nAGENTS = {\n    \"orders_agent\": (ORDER_TOOLS, \"You are the Orders specialist. Look up orders, customers and shipping status. \"\n                                  \"Report facts briefly for the team; do not handle refunds or stock.\"),\n    \"billing_agent\": (BILLING_TOOLS, \"You are the Billing specialist. Handle refund eligibility, refunds, payment policy \"\n                                     \"and any price arithmetic. Always check eligibility before creating a refund.\"),\n    \"product_agent\": (PRODUCT_TOOLS, \"You are the Product specialist. Check stock, prices, restock dates and suggest \"\n                                     \"in-stock alternatives.\"),\n}\nMAX_HOPS = 4\n\n\ndef per_turn(left: list | None, right: list | None) -> list:\n    \"\"\"Reducer: append, but passing None (at the start of each customer turn) clears the list.\"\"\"\n    if right is None:\n        return []\n    return (left or []) + right\n\n\nclass TeamState(MessagesState):\n    handled: Annotated[list[str], per_turn]   # specialists that already reported this turn\n    trace: Annotated[list[dict], per_turn]    # per-turn trace for the UI\n\n\nclass Route(BaseModel):\n    \"\"\"Which specialist should act next.\"\"\"\n    next: Literal[\"orders_agent\", \"billing_agent\", \"product_agent\", \"FINISH\"] = Field(\n        description=\"The specialist to call next, or FINISH when the customer's request is fully covered.\")\n    reason: str = Field(description=\"One short sentence explaining the choice.\")\n\n\nSUPERVISOR_PROMPT = \"\"\"You are the supervisor of a ShopSphere support team.\nSpecialists:\n- orders_agent: order lookups, order history, shipping/tracking status\n- billing_agent: refunds, refund eligibility, payment/refund policy, price maths (GST etc.)\n- product_agent: stock, prices, restock dates, alternatives\nRead the customer's latest request and what specialists already reported.\nPick the ONE specialist that should act next, or FINISH when every part of the request is covered.\nNever pick a specialist twice for the same request. Already handled: {handled}\"\"\"\n\nRESPONDER_PROMPT = \"\"\"You are ShopSphere's customer-facing voice. Using ONLY the specialists' notes in the\nconversation, write one short, friendly reply to the customer's latest message. Keep all ids, amounts and dates.\"\"\"\n\n\ndef demo_route(question: str, handled: list[str]) -> Route:\n    \"\"\"Keyword router used when the offline demo model is selected.\"\"\"\n    it = intents(question)\n    wanted = []\n    if it[\"customer_id\"] or (it[\"order_id\"] and (it[\"status\"] or not it[\"refund\"])):\n        wanted.append(\"orders_agent\")\n    if it[\"refund\"] or it[\"math\"] or (\"policy\" in it[\"q\"] and not it[\"stock\"]):\n        wanted.append(\"billing_agent\")\n    if it[\"stock\"]:\n        wanted.append(\"product_agent\")\n    for name in wanted:\n        if name not in handled:\n            return Route(next=name, reason=f\"Request mentions something {name.split('_')[0]} owns.\")\n    return Route(next=\"FINISH\", reason=\"All parts of the request are covered.\")\n\n\ndef build_multi_agent(llm):\n    is_demo = isinstance(llm, DemoChatModel)\n    specialists = {name: create_agent(model=llm, tools=tools, system_prompt=prompt, name=name)\n                   for name, (tools, prompt) in AGENTS.items()}\n    router = None if is_demo else llm.with_structured_output(Route)\n\n    def latest_question(messages) -> str:\n        for m in reversed(messages):\n            if isinstance(m, HumanMessage):\n                return m.content if isinstance(m.content, str) else str(m.content)\n        return \"\"\n\n    def supervisor(state: TeamState) -> Command[Literal[\"orders_agent\", \"billing_agent\", \"product_agent\", \"responder\"]]:\n        handled = state.get(\"handled\", [])\n        if len(handled) >= MAX_HOPS:\n            decision = Route(next=\"FINISH\", reason=\"Hop limit reached.\")\n        elif is_demo:\n            decision = demo_route(latest_question(state[\"messages\"]), handled)\n        else:\n            decision = router.invoke([SystemMessage(SUPERVISOR_PROMPT.format(handled=handled or \"none\"))] + state[\"messages\"])\n            if decision.next in handled:\n                decision = Route(next=\"FINISH\", reason=\"Specialist already reported.\")\n        entry = {\"agent\": \"supervisor\", \"steps\": [{\"agent\": \"supervisor\", \"kind\": \"route\", \"name\": decision.next,\n                                                   \"detail\": decision.reason}],\n                 \"llm_calls\": 0 if is_demo else 1, \"tool_calls\": 0, \"tokens\": 0}\n        goto = \"responder\" if decision.next == \"FINISH\" else decision.next\n        return Command(goto=goto, update={\"trace\": [entry]})\n\n    def make_specialist(name):\n        agent = specialists[name]\n\n        def run(state: TeamState) -> Command[Literal[\"supervisor\"]]:\n            result = agent.invoke({\"messages\": state[\"messages\"]})\n            new = result[\"messages\"][len(state[\"messages\"]):]\n            info = summarize(new, agent=name)\n            note = AIMessage(content=f\"[{name}] {info['answer']}\", name=name)\n            return Command(goto=\"supervisor\", update={\"messages\": [note], \"handled\": [name],\n                                                      \"trace\": [{\"agent\": name, **info}]})\n        return run\n\n    def responder(state: TeamState):\n        notes = [m for m in state[\"messages\"] if isinstance(m, AIMessage) and m.name in AGENTS]\n        turn_notes = []\n        for m in reversed(state[\"messages\"]):\n            if isinstance(m, HumanMessage):\n                break\n            if m in notes:\n                turn_notes.insert(0, m)\n        if is_demo or not turn_notes:\n            text = \"\\n\\n\".join(m.content.split(\"] \", 1)[-1] for m in turn_notes) or \\\n                   \"I can help with orders, refunds and products. Try: *Where is ORD-1002?*\"\n            reply = AIMessage(content=text, name=\"responder\")\n            calls = 0\n        else:\n            reply = llm.invoke([SystemMessage(RESPONDER_PROMPT)] + state[\"messages\"])\n            reply.name = \"responder\"\n            calls = 1\n        tokens = (getattr(reply, \"usage_metadata\", None) or {}).get(\"total_tokens\", 0) or 0\n        return {\"messages\": [reply], \"trace\": [{\"agent\": \"responder\", \"steps\": [], \"llm_calls\": calls,\n                                                \"tool_calls\": 0, \"tokens\": tokens, \"answer\": reply.content}]}\n\n    g = StateGraph(TeamState)\n    g.add_node(\"supervisor\", supervisor)\n    for name in AGENTS:\n        g.add_node(name, make_specialist(name))\n    g.add_node(\"responder\", responder)\n    g.add_edge(START, \"supervisor\")\n    g.add_edge(\"responder\", END)\n    return g.compile(checkpointer=InMemorySaver())\n\n\ndef ask(team, question: str, thread_id: str = \"demo\") -> dict:\n    \"\"\"Run one customer turn. handled/trace are reset per turn.\"\"\"\n    config = {\"configurable\": {\"thread_id\": thread_id}, \"recursion_limit\": 40}\n    t0 = time.perf_counter()\n    result = team.invoke({\"messages\": [HumanMessage(question)], \"handled\": None, \"trace\": None}, config)\n    turn_trace = result[\"trace\"]\n    out = merge(turn_trace)\n    out[\"answer\"] = result[\"messages\"][-1].content\n    out[\"agents\"] = [t[\"agent\"] for t in turn_trace if t[\"agent\"] in AGENTS]\n    out[\"notes\"] = [{\"agent\": t[\"agent\"], \"answer\": t.get(\"answer\", \"\")} for t in turn_trace if t[\"agent\"] in AGENTS]\n    out[\"latency_s\"] = round(time.perf_counter() - t0, 2)\n    return out\n\n\nif __name__ == \"__main__\":\n    from core.llm import default_provider, get_llm\n    team = build_multi_agent(get_llm(default_provider()))\n    q = \"Is the smartwatch in stock? Also where is ORD-1002 and can I return ORD-1003?\"\n    r = ask(team, q)\n    print(\"Agents used:\", r[\"agents\"])\n    print(\"REPLY:\", r[\"answer\"])\n", "requirements.txt": "# Core (tested with langchain 1.6, langgraph 1.3, mcp 1.30, streamlit 1.68, Python 3.10–3.13)\nlangchain>=1.0\nlanggraph>=1.0\nlangchain-core>=1.0\nlangchain-openai>=1.0\nlangchain-mcp-adapters>=0.2\nmcp>=1.9\nstreamlit>=1.40\npython-dotenv>=1.0\npandas>=2.0\npydantic>=2.7\n\n# Optional providers — install the one you use:\n# langchain-anthropic\n# langchain-google-genai\n# langchain-groq\n# langchain-ollama      (free, local models via https://ollama.com)\n", "tests/smoke_test.py": "\"\"\"\nOffline smoke test: runs every project with the scripted demo model (no API key).\nRun from the project root:   python -m tests.smoke_test\n\"\"\"\nfrom core import store\nfrom core.llm import get_llm\nfrom core import mcp_client\nfrom projects import p1_langchain_agent as p1, p2_langgraph_agent as p2, p3_multi_agent as p3\n\n\ndef check(cond, msg):\n    print((\"  ✓ \" if cond else \"  ✗ \") + msg)\n    assert cond, msg\n\n\ndef main():\n    llm = get_llm(\"demo\")\n\n    print(\"Project 1 · LangChain create_agent\")\n    store.reset_data()\n    agent = p1.build_langchain_agent(llm)\n    r = p1.ask(agent, \"Where is my order ORD-1002?\", \"t1\")\n    check(\"BlueDart\" in r[\"answer\"], \"order status answer mentions courier\")\n    r = p1.ask(agent, \"Please refund ORD-1001, the headphones stopped working.\", \"t1\")\n    check(r[\"tool_calls\"] == 2 and \"processed\" in r[\"answer\"], \"refund checked then processed\")\n    r = p1.ask(agent, \"Is the smartwatch in stock?\", \"t1\")\n    check(\"out of stock\" in r[\"answer\"] and \"Fitness band\" in r[\"answer\"], \"stock + alternatives\")\n\n    print(\"Project 2 · LangGraph with human approval\")\n    store.reset_data()\n    app = p2.build_langgraph_agent(llm)\n    r = p2.ask(app, \"Please refund ORD-1006, the TV arrived with a cracked screen.\", \"t2\")\n    check(r[\"interrupt\"] and r[\"interrupt\"][\"amount\"] == 32999, \"graph paused for approval of ₹32,999\")\n    r = p2.resume(app, True, \"t2\")\n    check(\"processed\" in r[\"answer\"], \"approved refund processed after resume\")\n    store.reset_data()\n    r = p2.ask(app, \"Please refund ORD-1006, damaged.\", \"t3\")\n    r = p2.resume(app, False, \"t3\", note=\"Need photos first\")\n    check(\"rejected\" in r[\"answer\"].lower(), \"rejected refund reported back\")\n\n    print(\"Project 3 · Multi-agent supervisor\")\n    store.reset_data()\n    team = p3.build_multi_agent(llm)\n    r = p3.ask(team, \"Is the smartwatch in stock? Also where is ORD-1002 and can I return ORD-1003?\", \"t4\")\n    check(set(r[\"agents\"]) == {\"orders_agent\", \"billing_agent\", \"product_agent\"}, f\"three specialists used: {r['agents']}\")\n    r = p3.ask(team, \"Where is ORD-1001?\", \"t4\")\n    check(r[\"agents\"] == [\"orders_agent\"], \"second turn resets handled list\")\n\n    print(\"MCP · server + client\")\n    tools = mcp_client.list_tools()\n    check(len(tools) == 7, f\"{len(tools)} MCP tools discovered\")\n    out = mcp_client.call_tool(\"get_order\", {\"order_id\": \"ORD-1004\"})\n    check(\"Espresso\" in out, \"direct MCP tool call\")\n    check(\"30 days\" in mcp_client.read_resource(\"policy://returns\"), \"MCP resource read\")\n    r = mcp_client.ask(llm, \"Can I return ORD-1003?\")\n    check(\"not eligible\" in r[\"answer\"], \"agent answered using MCP tools\")\n\n    print(\"\\nAll checks passed.\")\n\n\nif __name__ == \"__main__\":\n    main()\n"}</script>
+<script>
+{
+/* ======================================================== tiny helpers */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n\n/).map(p => `<p>${p}</p>`).join('');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const speed = () => +$('#speed').value;
+const money = x => '₹' + Number(x).toLocaleString('en-IN', {maximumFractionDigits: 2});
+const toast = t => { const el = $('#toast'); el.textContent = t; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1600); };
+async function copy(text, label) {
+  try { await navigator.clipboard.writeText(text); toast(label + ' copied'); }
+  catch (e) { toast('Copy was blocked — select the text and copy it'); }
+}
+
+/* ======================================================== the store (port of core/store.py) */
+const DAY = 864e5, T0 = new Date();
+const isoDay = off => { const d = new Date(T0.getTime() + off * DAY); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const LIMIT = 10000, WINDOW = 30;
+const CUSTOMERS = {'C-01': {name:'Priya Sharma', tier:'Gold'}, 'C-02': {name:'Arjun Mehta', tier:'Silver'}, 'C-03': {name:'Meera Iyer', tier:'Gold'}};
+const PRODUCTS = {
+  'P-100': {name:'Noise-cancelling headphones', price:4999, stock:12, category:'Audio'},
+  'P-200': {name:'Smartwatch Pro', price:8999, stock:0, restock_date:isoDay(6), category:'Wearables'},
+  'P-300': {name:'Running shoes', price:2499, stock:40, category:'Footwear'},
+  'P-400': {name:'Espresso machine', price:15999, stock:3, category:'Kitchen'},
+  'P-500': {name:'55-inch 4K TV', price:32999, stock:5, category:'TV'},
+  'P-600': {name:'Fitness band', price:2999, stock:25, category:'Wearables'},
+  'P-700': {name:'Bluetooth speaker', price:3499, stock:0, restock_date:isoDay(10), category:'Audio'}};
+const BASE_ORDERS = {
+  'ORD-1001': {customer_id:'C-01', items:[['P-100',1]], status:'delivered', ago:9, payment:'UPI'},
+  'ORD-1002': {customer_id:'C-01', items:[['P-200',1]], status:'shipped', eta:isoDay(2), courier:'BlueDart', tracking:'BD7781223', payment:'Card'},
+  'ORD-1003': {customer_id:'C-02', items:[['P-300',2]], status:'delivered', ago:45, payment:'Card'},
+  'ORD-1004': {customer_id:'C-03', items:[['P-400',1]], status:'processing', payment:'Net banking'},
+  'ORD-1005': {customer_id:'C-02', items:[['P-100',1],['P-600',1]], status:'delivered', ago:3, payment:'UPI'},
+  'ORD-1006': {customer_id:'C-03', items:[['P-500',1]], status:'delivered', ago:4, payment:'Card'}};
+const POLICIES = {
+  returns: 'Items can be returned within 30 days of delivery if unused and in original packaging. Damaged or defective items can be returned within 30 days with a photo.',
+  refunds: 'Refunds go back to the original payment method: UPI in 2-3 business days, cards and net banking in 5-7 business days. Refunds above ₹10,000 need approval from a human supervisor.',
+  cancellation: 'Orders can be cancelled free of charge until they ship. Cancelled processing orders are refunded in full.',
+  shipping: 'Free standard shipping (3-5 days) on orders above ₹999. Express delivery (1-2 days) costs ₹149.',
+  warranty: 'Electronics carry a 1-year manufacturer warranty. Gold members get an extra 6 months.'};
+let ORDERS, seq;
+const reset = () => { ORDERS = JSON.parse(JSON.stringify(BASE_ORDERS)); seq = 0; };
+reset();
+// each chat page keeps its own copy of the data, so a refund on page 1 doesn't block page 2
+const WORLDS = {};
+const useWorld = k => { ORDERS = WORLDS[k] ||= JSON.parse(JSON.stringify(BASE_ORDERS)); };
+const resetWorld = k => { WORLDS[k] = JSON.parse(JSON.stringify(BASE_ORDERS)); };
+const normOrder = id => { let o = String(id).trim().toUpperCase(); if (/^\d+$/.test(o)) o = 'ORD-' + o; return o; };
+const amount = id => { const o = ORDERS[normOrder(id)]; return o ? o.items.reduce((s, [p, q]) => s + PRODUCTS[p].price * q, 0) : null; };
+const etaFor = pay => pay === 'UPI' ? '2-3 business days' : '5-7 business days';
+
+function calc(expr) {
+  const s = String(expr).replace(/,/g, ''); let i = 0;
+  const peek = () => s[i], ws = () => { while (s[i] === ' ') i++; };
+  const num = () => { ws(); if (s[i] === '(') { i++; const v = add(); ws(); if (s[i++] !== ')') throw Error('missing )'); return v; }
+    if (s[i] === '-') { i++; return -pw(); } const m = /^\d+(\.\d+)?/.exec(s.slice(i)); if (!m) throw Error('Only numbers and + - * / ** % are allowed'); i += m[0].length; return +m[0]; };
+  const pw = () => { const b = num(); ws(); if (s.slice(i, i+2) === '**') { i += 2; return b ** pw(); } return b; };
+  const mul = () => { let v = pw(); for (;;) { ws(); const c = peek(); if (c === '*' && s[i+1] !== '*') { i++; v *= pw(); } else if (c === '/') { i++; v /= pw(); } else if (c === '%') { i++; v %= pw(); } else return v; } };
+  const add = () => { let v = mul(); for (;;) { ws(); const c = peek(); if (c === '+') { i++; v += mul(); } else if (c === '-') { i++; v -= mul(); } else return v; } };
+  try { const v = add(); ws(); if (i < s.length) throw Error('Only numbers and + - * / ** % are allowed'); return {expression: expr, result: Math.round(v * 1e4) / 1e4}; }
+  catch (e) { return {error: e.message, expression: expr}; }
+}
+
+const S = {
+  get_order({order_id}) {
+    const oid = normOrder(order_id), o = ORDERS[oid];
+    if (!o) return {error: `No order found with id ${oid}. Order ids look like ORD-1001.`};
+    const c = CUSTOMERS[o.customer_id];
+    const out = {order_id: oid, customer: `${c.name} (${o.customer_id}, ${c.tier})`, status: o.status,
+      items: o.items.map(([p, q]) => ({product_id: p, name: PRODUCTS[p].name, qty: q, unit_price: PRODUCTS[p].price})), total: amount(oid), payment: o.payment};
+    if (o.ago !== undefined) out.delivered_on = isoDay(-o.ago);
+    for (const k of ['eta', 'courier', 'tracking']) if (o[k]) out[k] = o[k];
+    return out;
+  },
+  list_customer_orders({customer_id}) {
+    const cid = String(customer_id).trim().toUpperCase();
+    if (!CUSTOMERS[cid]) return {error: `No customer ${cid}. Customer ids look like C-01.`};
+    return {customer: CUSTOMERS[cid].name, customer_id: cid, orders: Object.entries(ORDERS).filter(([, o]) => o.customer_id === cid)
+      .map(([id, o]) => ({order_id: id, status: o.status, total: amount(id), items: o.items.map(([p]) => PRODUCTS[p].name).join(', ')}))};
+  },
+  check_inventory({query}) {
+    const q = String(query).trim().toLowerCase(), words = q.replace(/-/g, ' ').split(/\s+/).filter(w => w.length > 2);
+    const hits = Object.entries(PRODUCTS).filter(([id, p]) => q === id.toLowerCase() || p.name.toLowerCase().includes(q) || words.some(w => p.name.toLowerCase().includes(w)))
+      .map(([id, p]) => Object.assign({product_id: id, name: p.name, price: p.price, stock: p.stock, in_stock: p.stock > 0}, p.stock === 0 && p.restock_date ? {restock_date: p.restock_date} : {}));
+    return hits.length ? {results: hits} : {error: `No product matches '${query}'.`, catalog: Object.values(PRODUCTS).map(p => p.name)};
+  },
+  suggest_alternatives({product_id}) {
+    const pid = String(product_id).trim().toUpperCase(), p = PRODUCTS[pid];
+    if (!p) return {error: `Unknown product ${pid}`};
+    return {for: p.name, alternatives: Object.entries(PRODUCTS).filter(([k, v]) => v.category === p.category && k !== pid && v.stock > 0).map(([k, v]) => ({product_id: k, name: v.name, price: v.price, stock: v.stock}))};
+  },
+  search_policy({topic}) {
+    const t = String(topic).toLowerCase();
+    const m = Object.fromEntries(Object.entries(POLICIES).filter(([k, v]) => t.includes(k) || k.includes(t) || t.split(/\s+/).some(w => w.length > 4 && v.toLowerCase().includes(w))));
+    return Object.keys(m).length ? {policies: m} : {topics: Object.keys(POLICIES), note: `No policy matched '${topic}'.`};
+  },
+  check_refund_eligibility({order_id}) {
+    const oid = normOrder(order_id), o = ORDERS[oid];
+    if (!o) return {error: `No order found with id ${oid}.`};
+    const amt = amount(oid), base = {order_id: oid, refund_amount: amt, payment: o.payment, refund_eta: etaFor(o.payment), needs_human_approval: amt > LIMIT};
+    if (['refunded', 'refund_pending_approval'].includes(o.status)) return {...base, eligible: false, reason: `A refund already exists for this order (${o.status}).`};
+    if (o.status === 'processing') return {...base, eligible: true, reason: 'Order has not shipped yet, so it can be cancelled for a full refund.'};
+    if (o.status === 'shipped') return {...base, eligible: false, reason: 'Order is in transit. A return can be raised once it is delivered.'};
+    return o.ago <= WINDOW ? {...base, eligible: true, reason: `Delivered ${o.ago} days ago, within the ${WINDOW}-day return window.`}
+                           : {...base, eligible: false, reason: `Delivered ${o.ago} days ago, outside the ${WINDOW}-day return window.`};
+  },
+  create_refund({order_id, reason}, ctx = {}) {
+    const c = S.check_refund_eligibility({order_id});
+    if (c.error) return c;
+    if (!c.eligible) return {error: 'Refund not created.', reason: c.reason};
+    const oid = c.order_id, approved = (ctx.approved || []).includes(oid), rid = 'RF-' + (5001 + seq++);
+    let status, note;
+    if (c.needs_human_approval && !approved) { status = 'pending_approval'; ORDERS[oid].status = 'refund_pending_approval'; note = `Amount is above ₹${LIMIT.toLocaleString('en-IN')}, so a human supervisor must approve it.`; }
+    else { status = 'processed'; ORDERS[oid].status = 'refunded'; note = approved ? 'Approved by supervisor.' : 'Auto-approved (under the limit).'; }
+    return {refund_id: rid, order_id: oid, amount: c.refund_amount, status, eta: c.refund_eta, reason, note};
+  },
+  create_support_ticket({summary, priority = 'normal'}) { return {ticket_id: 'TK-' + (8001 + seq++), summary, priority, status: 'open'}; },
+  calculator({expression}) { return calc(expression); }
+};
+const TOOL_INFO = {
+  get_order: ['Look up one order by id (e.g. ORD-1002): status, items, total, delivery date or ETA and tracking.', ['order_id']],
+  list_customer_orders: ['List every order of a customer by customer id (e.g. C-01).', ['customer_id']],
+  check_inventory: ["Check stock, price and restock date for a product, by product id (P-200) or name (e.g. 'smartwatch').", ['query']],
+  suggest_alternatives: ['Suggest in-stock products from the same category as the given product id.', ['product_id']],
+  search_policy: ['Search store policies. Topics: returns, refunds, cancellation, shipping, warranty.', ['topic']],
+  check_refund_eligibility: ['Check whether an order can be refunded, how much and whether a human must approve it.', ['order_id']],
+  create_refund: ['Create a refund for an eligible order, after checking eligibility.', ['order_id', 'reason']],
+  create_support_ticket: ['Open a ticket for a human support agent.', ['summary', 'priority']],
+  calculator: ["Evaluate arithmetic such as '4999*1.18'.", ['expression']]};
+const ALL = Object.keys(TOOL_INFO);
+const MCP_TOOLS = ['get_order', 'list_customer_orders', 'check_inventory', 'suggest_alternatives', 'search_policy', 'check_refund_eligibility', 'calculator'];
+const TEAM = {orders_agent: ['get_order', 'list_customer_orders', 'create_support_ticket'],
+              billing_agent: ['check_refund_eligibility', 'create_refund', 'search_policy', 'calculator'],
+              product_agent: ['check_inventory', 'suggest_alternatives', 'search_policy']};
+
+/* ======================================================== the demo model (port of core/demo_model.py) */
+const has = (q, ws) => ws.some(w => q.includes(w));
+function idAfter(q, kws, ids) {
+  if (!ids.length) return null;
+  const pos = kws.map(k => q.indexOf(k)).filter(p => p >= 0);
+  if (pos.length) { const st = Math.min(...pos), after = ids.filter(([i]) => i > st); if (after.length) return after[0][1]; }
+  return ids[0][1];
+}
+function intents(text) {
+  const q = text.toLowerCase(), ids = [...q.matchAll(/ord[- ]?(\d{4})/g)].map(m => [m.index, 'ORD-' + m[1]]);
+  const cid = /\bc-?(\d{2})\b/.exec(q), refund = has(q, ['refund', 'return', 'money back', 'cancel']);
+  return {q, order_id: idAfter(q, ['where', 'status', 'track', 'when', 'details'], ids), refund_order_id: idAfter(q, ['refund', 'return', 'money back', 'cancel'], ids),
+    customer_id: cid ? 'C-' + cid[1] : null, refund,
+    execute: refund && has(q, ['please', 'process', 'issue', 'initiate', 'go ahead', 'want', 'do it', 'need']),
+    status: has(q, ['where', 'status', 'track', 'shipped', 'when will', 'eta', 'details']),
+    stock: has(q, ['stock', 'available', 'availability', 'inventory', 'buy', 'alternative', 'similar']),
+    policy: has(q, ['policy', 'warranty', 'shipping', 'how long', 'window', 'rules']),
+    math: has(q, ['gst', 'calculate', '%', 'emi', 'split'])};
+}
+function guessProduct(q) {
+  let best = null, score = 0;
+  for (const [id, p] of Object.entries(PRODUCTS)) {
+    if (q.includes(id.toLowerCase())) return id;
+    const s = (p.name.toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => w.length > 2 && q.includes(w)).length;
+    if (s > score) { best = p.name; score = s; }
+  }
+  return best;
+}
+const POLICY_KEYS = [['return', 'returns'], ['refund', 'refunds'], ['cancel', 'cancellation'], ['ship', 'shipping'], ['deliver', 'shipping'], ['warrant', 'warranty']];
+function planNext(question, done, tools) {
+  const it = intents(question), called = new Set(done.map(d => d[0])), res = Object.fromEntries(done.map(d => [d[0], d[2]])), steps = [];
+  if (it.customer_id) steps.push(['list_customer_orders', {customer_id: it.customer_id}]);
+  if (it.order_id && (it.status || !it.refund)) steps.push(['get_order', {order_id: it.order_id}]);
+  if (it.refund_order_id && it.refund) {
+    steps.push(['check_refund_eligibility', {order_id: it.refund_order_id}]);
+    if (it.execute && res.check_refund_eligibility?.eligible) steps.push(['create_refund', {order_id: it.refund_order_id, reason: 'Customer request: ' + question.slice(0, 80)}]);
+  }
+  if (it.stock) {
+    steps.push(['check_inventory', {query: guessProduct(it.q) || question}]);
+    const out = (res.check_inventory?.results || []).filter(r => !r.in_stock);
+    if (out.length) steps.push(['suggest_alternatives', {product_id: out[0].product_id}]);
+  }
+  if (it.policy || (it.refund && !it.refund_order_id)) steps.push(['search_policy', {topic: (POLICY_KEYS.find(([k]) => it.q.includes(k)) || [0, 'returns'])[1]}]);
+  if (it.math) {
+    const nums = [...it.q.matchAll(/(?<![\w-])\d[\d,]*(?:\.\d+)?/g)].map(m => m[0].replace(/,/g, '')).filter(n => n !== '18');
+    if (nums.length) steps.push(['calculator', {expression: nums[0] + '*1.18'}]);
+  }
+  return steps.find(([n]) => tools.includes(n) && !called.has(n)) || null;
+}
+function describe(name, r) {
+  if (r.error) return `⚠️ ${r.error} ${r.reason || r.note || ''}`.trim();
+  switch (name) {
+    case 'get_order': { let s = `**${r.order_id}** (${r.items.map(i => `${i.name} ×${i.qty}`).join(', ')}, ${money(r.total)}) is **${r.status}**`;
+      if (r.courier) s += ` with ${r.courier}, tracking ${r.tracking}, arriving by ${r.eta}`; if (r.delivered_on) s += ` — delivered on ${r.delivered_on}`; return s + '.'; }
+    case 'list_customer_orders': return `${r.customer} has ${r.orders.length} orders: ${r.orders.map(o => `${o.order_id} ${o.items} (${o.status})`).join('; ')}.`;
+    case 'check_refund_eligibility': return r.eligible ? `${r.order_id} is **eligible** for a refund of ${money(r.refund_amount)} — ${r.reason}` + (r.needs_human_approval ? ' Because it is above ₹10,000, a supervisor must approve it.' : '')
+                                                       : `${r.order_id} is **not eligible** for a refund: ${r.reason}`;
+    case 'create_refund': return r.status === 'processed' ? `Refund **${r.refund_id}** of ${money(r.amount)} is processed; money reaches you in ${r.eta}.`
+                                                         : `Refund **${r.refund_id}** of ${money(r.amount)} is **waiting for supervisor approval**. ${r.note}`;
+    case 'check_inventory': return r.results.map(p => p.in_stock ? `${p.name} is in stock (${p.stock} left) at ${money(p.price)}` : `${p.name} is **out of stock**` + (p.restock_date ? `, restocking on ${p.restock_date}` : '')).join('; ') + '.';
+    case 'suggest_alternatives': return r.alternatives.length ? `In-stock alternatives: ${r.alternatives.map(a => `${a.name} (${money(a.price)})`).join(', ')}.` : 'No in-stock alternatives right now.';
+    case 'search_policy': return r.policies ? Object.entries(r.policies).map(([k, v]) => `**${k[0].toUpperCase() + k.slice(1)}:** ${v}`).join(' ') : r.note;
+    case 'calculator': return `${r.expression} = **${money(r.result)}** (price incl. 18% GST).`;
+    case 'create_support_ticket': return `I opened ticket **${r.ticket_id}** for our team.`;
+  }
+  return JSON.stringify(r);
+}
+const HELP = 'I can help with order status, refunds, stock and store policies. Try: **Where is ORD-1002?** or **Please refund ORD-1001**.';
+
+/* ======================================================== agent runners → event lists */
+// A resumable ReAct run. node names say which graph node each event lights up.
+function makeRun(question, tools, o = {}) {
+  return {question, tools, done: [], steps: 0, approved: [], agent: o.agent || 'agent', llmNode: o.llmNode || 'agent', toolNode: o.toolNode || 'tools',
+          guard: o.guard || null, mcp: !!o.mcp, events: [], llm: 0, toolCalls: 0, answer: '', paused: null, finished: false};
+}
+function advance(run) {
+  const ev = [];
+  while (run.steps < 12) {
+    run.steps++; run.llm++;
+    ev.push({k: 'llm', agent: run.agent, node: run.llmNode});
+    const nx = planNext(run.question, run.done, run.tools);
+    if (!nx) {
+      run.answer = run.done.length ? run.done.map(([n, , r]) => describe(n, r)).join('\n\n') : HELP;
+      ev.push({k: 'answer', agent: run.agent, text: run.answer}); run.finished = true; break;
+    }
+    run.toolCalls++;
+    ev.push({k: 'call', agent: run.agent, name: nx[0], args: nx[1]});
+    if (run.guard && run.guard(nx, run)) {
+      const oid = normOrder(nx[1].order_id);
+      run.paused = {call: nx, order_id: oid, amount: amount(oid), reason: nx[1].reason};
+      ev.push({k: 'pause', agent: 'graph', node: 'human_approval', data: {type: 'refund_approval', order_id: oid, amount: amount(oid), limit: LIMIT}});
+      break;
+    }
+    if (run.mcp) ev.push({k: 'rpc', dir: 'req', msg: {jsonrpc: '2.0', id: ++rpcId, method: 'tools/call', params: {name: nx[0], arguments: nx[1]}}});
+    const res = S[nx[0]](nx[1], {approved: run.approved});
+    run.done.push([nx[0], nx[1], res]);
+    if (run.mcp) ev.push({k: 'rpc', dir: 'res', msg: {jsonrpc: '2.0', id: rpcId, result: {content: [{type: 'text', text: JSON.stringify(res)}], isError: false}}});
+    ev.push({k: 'result', agent: run.agent, node: run.toolNode, name: nx[0], data: res});
+  }
+  run.events.push(...ev);
+  return ev;
+}
+const refundGuard = (nx, run) => nx[0] === 'create_refund' && amount(nx[1].order_id) > LIMIT && !run.approved.includes(normOrder(nx[1].order_id));
+function resumeRun(run, approved, note) {
+  const ev = [{k: 'resume', agent: 'graph', node: approved ? 'tools' : 'agent', approved, note}];
+  const [name, args] = run.paused.call;
+  if (approved) {
+    run.approved.push(run.paused.order_id);
+    const res = S[name](args, {approved: run.approved});
+    run.done.push([name, args, res]);
+    ev.push({k: 'result', agent: 'agent', node: 'tools', name, data: res});
+  } else {
+    const res = {error: 'Refund rejected by a human supervisor.', note: note || 'Rejected by supervisor.'};
+    run.done.push([name, args, res]);
+    ev.push({k: 'result', agent: 'agent', node: 'agent', name, data: res});
+  }
+  run.paused = null; run.events.push(...ev);
+  return ev.concat(advance(run));
+}
+function teamRoute(question, handled) {
+  const it = intents(question), wanted = [];
+  if (it.customer_id || (it.order_id && (it.status || !it.refund))) wanted.push('orders_agent');
+  if (it.refund || it.math || (it.q.includes('policy') && !it.stock)) wanted.push('billing_agent');
+  if (it.stock) wanted.push('product_agent');
+  const next = wanted.find(n => !handled.includes(n));
+  return next ? {next, reason: `The request mentions something the ${next.split('_')[0]} specialist owns.`} : {next: 'FINISH', reason: 'Every part of the request is covered.'};
+}
+function runTeam(question) {
+  const ev = [], handled = [], notes = []; let llm = 0, tools = 0;
+  for (let hop = 0; hop < 5; hop++) {
+    const r = hop >= 4 ? {next: 'FINISH', reason: 'Hop limit reached.'} : teamRoute(question, handled);
+    llm++; ev.push({k: 'route', agent: 'supervisor', node: 'supervisor', to: r.next, reason: r.reason});
+    if (r.next === 'FINISH') break;
+    const sub = makeRun(question, TEAM[r.next], {agent: r.next, llmNode: r.next, toolNode: r.next});
+    ev.push(...advance(sub)); llm += sub.llm; tools += sub.toolCalls;
+    handled.push(r.next); notes.push({agent: r.next, text: sub.answer});
+  }
+  llm++;
+  const answer = notes.map(n => n.text).join('\n\n') || HELP;
+  ev.push({k: 'llm', agent: 'responder', node: 'responder'}, {k: 'answer', agent: 'responder', text: answer});
+  return {events: ev, answer, llm, toolCalls: tools, agents: handled};
+}
+
+/* ======================================================== graphs */
+const GRAPHS = {
+  lc: {vb: [400, 250], nodes: {__start__: [200, 30, 'START'], model: [200, 115, 'model'], tools: [85, 210, 'tools'], __end__: [315, 210, 'END']},
+       edges: [['__start__', 'model'], ['model', 'tools', 'c', -28, 'tool call?'], ['tools', 'model', '', 28], ['model', '__end__', 'c', 0, 'answer']]},
+  lg: {vb: [460, 300], nodes: {__start__: [230, 30, 'START'], agent: [230, 115, 'agent'], tools: [60, 250, 'tools'], human_approval: [250, 250, 'human_approval', 'b', 150], __end__: [400, 165, 'END']},
+       edges: [['__start__', 'agent'], ['agent', 'tools', 'c', -26, 'tool call?'], ['tools', 'agent', '', 26], ['agent', 'human_approval', 'c', -18, 'over ₹10k'], ['human_approval', 'agent', 'c', -18], ['agent', '__end__', 'c', 0, 'answer'], ['human_approval', 'tools', 'c', 0, 'approved']]},
+  ma: {vb: [520, 290], nodes: {__start__: [55, 60, 'START'], supervisor: [200, 60, 'supervisor', 'b'], responder: [355, 60, 'responder', 'b'], __end__: [470, 60, 'END'],
+       orders_agent: [80, 225, 'orders_agent'], billing_agent: [260, 225, 'billing_agent'], product_agent: [440, 225, 'product_agent']},
+       edges: [['__start__', 'supervisor'], ['supervisor', 'orders_agent', 'c', -18], ['orders_agent', 'supervisor', '', -18], ['supervisor', 'billing_agent', 'c', -22], ['billing_agent', 'supervisor', '', -22],
+               ['supervisor', 'product_agent', 'c', -18], ['product_agent', 'supervisor', '', -18], ['supervisor', 'responder', 'c', 0, 'FINISH'], ['responder', '__end__']]},
+  mcp: {vb: [470, 270], nodes: {host: [90, 50, 'Host app + agent', 'b', 150], client: [90, 160, 'MCP client', 'b', 130], server: [320, 160, 'MCP server', '', 130],
+        tools: [230, 245, 'tools', '', 80], resources: [328, 245, 'resources', '', 96], prompts: [422, 245, 'prompts', '', 80]},
+        edges: [['host', 'client'], ['client', 'server', '', -20, 'JSON-RPC'], ['server', 'client', '', -20], ['server', 'tools'], ['server', 'resources'], ['server', 'prompts']]},
+  arch: {vb: [520, 330], nodes: {ui: [70, 165, 'Customer / UI', 'b', 120], p1: [230, 40, 'LangChain', '', 120], p2: [230, 120, 'LangGraph', '', 120], p3: [230, 200, 'Multi-agent', '', 120], p4: [230, 285, 'MCP agent', 'b', 120],
+        tools: [400, 105, '@tool functions', '', 130], mcps: [400, 240, 'MCP server', 'b', 120], store: [400, 172, 'store.py', '', 110]},
+        edges: [['ui', 'p1'], ['ui', 'p2'], ['ui', 'p3'], ['ui', 'p4'], ['p1', 'tools'], ['p2', 'tools'], ['p3', 'tools'], ['p4', 'mcps', 'c'], ['tools', 'store'], ['mcps', 'store']]}
+};
+function drawGraph(id, key) {
+  const g = GRAPHS[key], svg = document.getElementById(id), [W, H] = g.vb;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const size = n => { const [, , label, , w] = g.nodes[n]; return n.startsWith('__') ? [72, 34] : [w || Math.max(96, label.length * 8 + 26), 38]; };
+  const clip = (n, dx, dy) => { const [w, h] = size(n), t = Math.min(w / 2 / Math.abs(dx || 1e-9), h / 2 / Math.abs(dy || 1e-9)); return [dx * t, dy * t]; };
+  let html = `<defs><marker id="ah-${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--blue)"/></marker></defs>`;
+  for (const [a, b, c, bend = 0, lab] of g.edges) {
+    const [ax, ay] = g.nodes[a], [bx, by] = g.nodes[b], dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
+    const nx = -dy / len * bend, ny = dx / len * bend;
+    const [sx, sy] = clip(a, dx + nx, dy + ny), [ex, ey] = clip(b, -dx + nx, -dy + ny);
+    const p1 = [ax + sx, ay + sy], p2 = [bx + ex, by + ey], mx = (p1[0] + p2[0]) / 2 + nx, my = (p1[1] + p2[1]) / 2 + ny;
+    html += `<path class="gedge${c ? ' c' : ''}" data-e="${a}>${b}" d="M${p1} Q${mx},${my} ${p2}" marker-end="url(#ah-${id})"/>`;
+    if (lab) html += `<text class="elab" x="${mx + (bend ? nx * .3 : 0)}" y="${my - 6}">${esc(lab)}</text>`;
+  }
+  for (const [n, [x, y, label, cls]] of Object.entries(g.nodes)) {
+    const [w, h] = size(n);
+    html += `<g class="gnode${n.startsWith('__') ? ' term' : ''}${cls === 'b' ? ' b' : ''}" data-n="${n}">` +
+      (n.startsWith('__') ? `<ellipse cx="${x}" cy="${y}" rx="${w / 2}" ry="${h / 2}"/>` : `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="12"/>`) +
+      `<text x="${x}" y="${y}">${esc(label)}</text></g>`;
+  }
+  svg.innerHTML = html;
+}
+function light(id, node, prev) {
+  const svg = document.getElementById(id); if (!svg) return;
+  svg.querySelectorAll('.on').forEach(e => e.classList.remove('on'));
+  svg.querySelector(`[data-n="${node}"]`)?.classList.add('on');
+  if (prev) svg.querySelector(`[data-e="${prev}>${node}"]`)?.classList.add('on');
+}
+const dim = id => document.getElementById(id)?.querySelectorAll('.on').forEach(e => e.classList.remove('on'));
+
+/* ======================================================== chat UI */
+const BADGE = {supervisor: 'n', responder: 'n', billing_agent: 'b', graph: 'b'};
+const badge = a => `<span class="k ${BADGE[a] || ''}">${esc(a)}</span>`;
+function stepHTML(e) {
+  switch (e.k) {
+    case 'llm': return `<div class="st">${badge(e.agent)} thinks</div>`;
+    case 'call': return `<div class="st">${badge(e.agent)} calls <code>${esc(e.name)}</code> <code>${esc(JSON.stringify(e.args))}</code></div>`;
+    case 'result': return `<div class="st">${badge(e.agent)} <code>${esc(e.name)}</code> returned<pre>${esc(JSON.stringify(e.data, null, 1))}</pre></div>`;
+    case 'route': return `<div class="st">${badge('supervisor')} routes to <b>${esc(e.to)}</b> — ${esc(e.reason)}</div>`;
+    case 'pause': return `<div class="st">${badge('graph')} pauses: <code>interrupt(${esc(JSON.stringify(e.data))})</code></div>`;
+    case 'resume': return `<div class="st">${badge('graph')} resumes with <code>Command(resume={"approved": ${e.approved ? 'True' : 'False'}})</code></div>`;
+    case 'answer': return `<div class="st">${badge(e.agent)} writes the final answer</div>`;
+  }
+  return '';
+}
+const CHATS = {
+  lc: {graph: 'g-lc', start: 'model', samples: ['Where is my order ORD-1002?', 'Please refund ORD-1001, the headphones stopped working.', 'Please refund ORD-1006, the TV arrived with a cracked screen.', 'Is the smartwatch in stock? Suggest something similar.', 'Show all orders for customer C-02', 'What is 8999 plus 18% GST?']},
+  lg: {graph: 'g-lg', start: 'agent', samples: ['Please refund ORD-1006, the TV arrived with a cracked screen.', 'Please refund ORD-1004, I want to cancel the espresso machine.', 'Please refund ORD-1001, the headphones stopped working.', 'Where is my order ORD-1002?']},
+  ma: {graph: 'g-ma', start: 'supervisor', samples: ['Is the smartwatch in stock? Also where is ORD-1002 and can I return ORD-1003?', 'Where is ORD-1005, and please refund ORD-1001.', 'Is the Bluetooth speaker available? What is the warranty policy?', 'Where is my order ORD-1002?']}
+};
+function mountChat(el) {
+  const key = el.dataset.chat, cfg = CHATS[key];
+  el.innerHTML = `<div class="msgs" id="m-${key}"><p class="empty">Pick a sample request below or type your own. You'll see every model call and tool call as it happens.</p></div>
+    <div class="samples">${cfg.samples.map(s => `<button type="button">${esc(s)}</button>`).join('')}</div>
+    <form class="in"><input id="i-${key}" placeholder="Ask ShopSphere support…" autocomplete="off" aria-label="Your message"><button class="btn" type="submit">Send</button><button class="btn o" type="button" data-reset>Reset</button></form>`;
+  const input = el.querySelector('input'), form = el.querySelector('form');
+  el.querySelectorAll('.samples button').forEach(b => b.onclick = () => ask(key, b.textContent));
+  el.querySelector('[data-reset]').onclick = () => { resetWorld(key); if (key === 'lg') LG.run = null; dim(cfg.graph);
+    $('#m-' + key).innerHTML = '<p class="empty">Data and chat reset. Pick a sample request below or type your own.</p>'; };
+  form.onsubmit = e => { e.preventDefault(); const v = input.value.trim(); if (v) { input.value = ''; ask(key, v); } };
+}
+const busy = {};
+function setBusy(key, on) { busy[key] = on; document.querySelectorAll(`[data-chat="${key}"] .samples button, [data-chat="${key}"] form button, [data-chat="${key}"] form input`).forEach(b => b.disabled = on); }
+function addMsg(key, cls, html) {
+  const box = $('#m-' + key); box.querySelector('.empty')?.remove();
+  box.querySelectorAll('details.tr[open]').forEach(d => d.open = false);
+  const d = document.createElement('div'); d.className = 'm ' + cls; d.innerHTML = html; box.appendChild(d); box.scrollTop = box.scrollHeight; return d;
+}
+async function playInto(key, bubble, events, from) {
+  const g = CHATS[key].graph, tl = bubble.querySelector('.tl'), box = $('#m-' + key);
+  let prev = from;
+  for (const e of events) {
+    if (e.k === 'rpc') continue;
+    if (speed()) await sleep(speed());
+    if (e.node) { light(g, e.node, prev); prev = e.node; }
+    tl.insertAdjacentHTML('beforeend', stepHTML(e)); box.scrollTop = box.scrollHeight;
+  }
+  return prev;
+}
+function bubbleShell(agents) {
+  return `${agents ? `<div>${agents.map(badge).join(' ')}</div>` : ''}<details class="tr" open><summary>Trace</summary><div class="tl"></div></details><div class="ans"></div>`;
+}
+function finish(bubble, answer, stats) {
+  bubble.querySelector('.ans').innerHTML = md(answer);
+  bubble.querySelector('summary').textContent = `Trace · ${stats.llm} LLM calls · ${stats.tools} tool calls`;
+}
+const LG = {run: null};
+async function ask(key, text) {
+  if (busy[key]) return;
+  setBusy(key, true); useWorld(key);
+  addMsg(key, 'u', esc(text));
+  const g = CHATS[key].graph;
+  if (key === 'ma') {
+    const r = runTeam(text), b = addMsg(key, 'a', bubbleShell(null));
+    light(g, '__start__');
+    const last = await playInto(key, b, r.events, '__start__');
+    light(g, '__end__', last);
+    b.insertAdjacentHTML('afterbegin', `<div>${r.agents.map(badge).join(' ')}</div>`);
+    finish(b, r.answer, {llm: r.llm, tools: r.toolCalls});
+  } else {
+    const run = makeRun(text, ALL, key === 'lc' ? {llmNode: 'model'} : {guard: refundGuard});
+    const ev = advance(run), b = addMsg(key, 'a', bubbleShell(null));
+    light(g, '__start__');
+    const last = await playInto(key, b, ev, '__start__');
+    if (run.paused) {
+      finish(b, 'I checked the order and it is eligible, but this refund is above ₹10,000, so I have paused and sent it to a supervisor for approval.', {llm: run.llm, tools: run.toolCalls});
+      LG.run = run; LG.from = last; showApproval(); return;
+    }
+    light(g, '__end__', last);
+    finish(b, run.answer, {llm: run.llm, tools: run.toolCalls});
+  }
+  setBusy(key, false);
+}
+function showApproval() {
+  const p = LG.run.paused;
+  const card = addMsg('lg', 'a approve', `<b>Graph paused: supervisor approval needed</b>
+    <div>Refund for <b>${esc(p.order_id)}</b> of <b>${money(p.amount)}</b> (limit ${money(LIMIT)}).</div>
+    <div class="note">Reason: ${esc(p.reason)}</div>
+    <input id="lg-note" placeholder="Note to the agent (optional)" aria-label="Note to the agent">
+    <div class="row"><button class="btn" id="lg-yes">Approve refund</button><button class="btn o" id="lg-no">Reject</button></div>`);
+  card.querySelector('#lg-yes').onclick = () => decide(card, true);
+  card.querySelector('#lg-no').onclick = () => decide(card, false);
+}
+async function decide(card, ok) {
+  const note = card.querySelector('#lg-note').value;
+  card.querySelectorAll('button,input').forEach(x => x.disabled = true);
+  card.insertAdjacentHTML('beforeend', `<div><b>${ok ? 'Approved' : 'Rejected'}</b> by you${note ? ': ' + esc(note) : ''}</div>`);
+  useWorld('lg');
+  const run = LG.run, ev = resumeRun(run, ok, note), b = addMsg('lg', 'a', bubbleShell(null));
+  const last = await playInto('lg', b, ev, LG.from);
+  light('g-lg', '__end__', last);
+  finish(b, run.answer, {llm: run.llm, tools: run.toolCalls});
+  LG.run = null; setBusy('lg', false);
+}
+
+/* ======================================================== MCP page */
+let rpcId = 0, connected = false;
+const rpcBox = $('#rpc');
+async function rpc(dir, msg) {
+  rpcBox.querySelector('.note')?.remove();
+  const req = dir === 'req';
+  light('g-mcp', req ? 'server' : 'client', req ? 'client' : 'server');
+  rpcBox.insertAdjacentHTML('beforeend', `<div class="f ${req ? '' : 'r'}"><b>${req ? 'client → server' : 'server → client'}</b><pre>${esc(JSON.stringify(msg, null, 1))}</pre></div>`);
+  rpcBox.scrollTop = rpcBox.scrollHeight;
+  if (speed()) await sleep(speed());
+}
+const toolList = () => MCP_TOOLS.map(n => ({name: n, description: TOOL_INFO[n][0], inputSchema: {type: 'object', properties: Object.fromEntries(TOOL_INFO[n][1].map(a => [a, {type: 'string'}])), required: TOOL_INFO[n][1].slice(0, 1)}}));
+async function connect() {
+  if (connected) return;
+  light('g-mcp', 'client', 'host');
+  await rpc('req', {jsonrpc: '2.0', id: ++rpcId, method: 'initialize', params: {protocolVersion: '2025-06-18', capabilities: {}, clientInfo: {name: 'langchain-mcp-adapters', version: '0.2'}}});
+  await rpc('res', {jsonrpc: '2.0', id: rpcId, result: {protocolVersion: '2025-06-18', capabilities: {tools: {}, resources: {}, prompts: {}}, serverInfo: {name: 'ShopSphere Store', version: '1.0'}}});
+  await rpc('req', {jsonrpc: '2.0', method: 'notifications/initialized'});
+  await rpc('req', {jsonrpc: '2.0', id: ++rpcId, method: 'tools/list'});
+  const tools = toolList();
+  await rpc('res', {jsonrpc: '2.0', id: rpcId, result: {tools}});
+  connected = true; $('#mcp-status').textContent = `Connected · ${tools.length} tools, 2 resources, 1 prompt`;
+  $('#mcp-tools').innerHTML = `<thead><tr><th>Tool</th><th>Arguments</th><th>Description</th></tr></thead><tbody>${tools.map(t => `<tr><td><code>${t.name}</code></td><td>${Object.keys(t.inputSchema.properties).join(', ')}</td><td>${esc(t.description)}</td></tr>`).join('')}</tbody>`;
+  light('g-mcp', 'tools', 'server');
+}
+const DEFAULT_ARGS = {get_order: {order_id: 'ORD-1004'}, list_customer_orders: {customer_id: 'C-01'}, check_inventory: {query: 'smartwatch'}, suggest_alternatives: {product_id: 'P-200'},
+  search_policy: {topic: 'warranty'}, check_refund_eligibility: {order_id: 'ORD-1006'}, calculator: {expression: '32999*0.82'}};
+function setupMCP() {
+  drawGraph('g-mcp', 'mcp');
+  $('#mcp-tool').innerHTML = MCP_TOOLS.map(t => `<option>${t}</option>`).join('');
+  const fill = () => $('#mcp-args').value = JSON.stringify(DEFAULT_ARGS[$('#mcp-tool').value]);
+  $('#mcp-tool').onchange = fill; fill();
+  $('#mcp-connect').onclick = connect;
+  $('#rpc-clear').onclick = () => rpcBox.innerHTML = '';
+  $('#mcp-call').onclick = async () => {
+    await connect(); const out = $('#mcp-out'); out.hidden = false;
+    let args; try { args = JSON.parse($('#mcp-args').value); } catch (e) { out.textContent = 'Arguments must be valid JSON, for example {"order_id": "ORD-1004"}'; return; }
+    const name = $('#mcp-tool').value;
+    await rpc('req', {jsonrpc: '2.0', id: ++rpcId, method: 'tools/call', params: {name, arguments: args}});
+    reset(); const res = S[name](args);
+    await rpc('res', {jsonrpc: '2.0', id: rpcId, result: {content: [{type: 'text', text: JSON.stringify(res)}], isError: !!res.error}});
+    out.textContent = JSON.stringify(res, null, 2); light('g-mcp', 'tools', 'server');
+  };
+  $('#mcp-read').onclick = async () => {
+    await connect(); const uri = $('#mcp-uri').value, out = $('#mcp-rout'); out.hidden = false;
+    await rpc('req', {jsonrpc: '2.0', id: ++rpcId, method: 'resources/read', params: {uri}});
+    const text = uri.startsWith('policy://') ? POLICIES[uri.slice(9)] : JSON.stringify(PRODUCTS, null, 2);
+    await rpc('res', {jsonrpc: '2.0', id: rpcId, result: {contents: [{uri, mimeType: 'text/plain', text}]}});
+    out.textContent = text; light('g-mcp', 'resources', 'server');
+  };
+  $('#mcp-ask').onclick = async () => {
+    await connect(); reset(); const q = $('#mcp-q').value, out = $('#mcp-ans'); out.hidden = false; out.textContent = 'Agent is working…';
+    const run = makeRun(q, MCP_TOOLS, {agent: 'mcp_agent', mcp: true}), ev = advance(run);
+    for (const e of ev) if (e.k === 'rpc') await rpc(e.dir, e.msg);
+    out.innerHTML = md(run.answer) + `<p class="note">${run.llm} LLM calls · ${run.toolCalls} tool calls over MCP</p>`;
+    light('g-mcp', 'host', 'client');
+  };
+}
+
+/* ======================================================== compare */
+const CMP_SAMPLES = ['Is the smartwatch in stock? Also where is ORD-1002 and can I return ORD-1003?', 'Please refund ORD-1006, the TV arrived with a cracked screen.',
+  'Where is ORD-1005, and please refund ORD-1001.', 'Is the Bluetooth speaker available? What is the warranty policy?', 'Where is my order ORD-1002?', 'What is 8999 plus 18% GST?'];
+function compare() {
+  const q = $('#cmp-custom').value.trim() || $('#cmp-q').value, rows = [];
+  reset(); { const r = makeRun(q, ALL, {llmNode: 'model'}); advance(r); rows.push({name: 'LangChain · single agent', llm: r.llm, tools: r.toolCalls, answer: r.answer, note: '1 agent', events: r.events}); }
+  reset(); { const r = makeRun(q, ALL, {guard: refundGuard}); advance(r); let note = '1 agent';
+    if (r.paused) { resumeRun(r, true, ''); note = 'paused for human approval, auto-approved here'; }
+    rows.push({name: 'LangGraph · single agent', llm: r.llm, tools: r.toolCalls, answer: r.answer, note, events: r.events}); }
+  reset(); { const r = runTeam(q); rows.push({name: 'LangGraph · multi-agent', llm: r.llm, tools: r.toolCalls, answer: r.answer, note: r.agents.join(', ') || 'no specialist needed', events: r.events}); }
+  reset(); { const r = makeRun(q, MCP_TOOLS, {agent: 'mcp_agent'}); advance(r); rows.push({name: 'LangChain + MCP tools', llm: r.llm, tools: r.toolCalls, answer: r.answer, note: 'tools over JSON-RPC (no create_refund exposed)', events: r.events}); }
+  reset();
+  const maxL = Math.max(...rows.map(r => r.llm), 1), maxT = Math.max(...rows.map(r => r.tools), 1);
+  const bars = (k, max, cls) => rows.map(r => `<div class="bar"><span>${esc(r.name)}</span><div class="t ${cls}"><i style="width:${Math.max(6, r[k] / max * 100)}%">${r[k]}</i></div></div>`).join('');
+  $('#cmp-res').hidden = false; $('#cmp-llm').innerHTML = bars('llm', maxL, 'b'); $('#cmp-tool').innerHTML = bars('tools', maxT, '');
+  $('#cmp-ans').innerHTML = rows.map(r => `<div class="panel"><h3>${esc(r.name)}</h3><p class="note">${esc(r.note)}</p><div>${md(r.answer)}</div>
+    <details class="tr"><summary>Trace · ${r.llm} LLM calls · ${r.tools} tool calls</summary><div class="tl">${r.events.filter(e => e.k !== 'rpc').map(stepHTML).join('')}</div></details></div>`).join('');
+}
+
+/* ======================================================== code browser */
+const FILES = JSON.parse(document.getElementById('project-files').textContent);
+const ORDER = ['README.md', 'requirements.txt', '.env.example', 'app.py', 'core/store.py', 'core/tools.py', 'core/llm.py', 'core/demo_model.py', 'core/trace.py', 'core/mcp_client.py',
+  'projects/p1_langchain_agent.py', 'projects/p2_langgraph_agent.py', 'projects/p3_multi_agent.py', 'mcp_server/store_server.py', 'tests/smoke_test.py', '.streamlit/config.toml', '.gitignore',
+  'core/__init__.py', 'projects/__init__.py', 'mcp_server/__init__.py'];
+const fileNames = [...ORDER.filter(f => f in FILES), ...Object.keys(FILES).filter(f => !ORDER.includes(f))];
+const KW = new Set('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(' '));
+function highlight(src, py) {
+  if (!py) return esc(src);
+  const re = /("""[\s\S]*?"""|'''[\s\S]*?'''|f?"(?:\\.|[^"\\\n])*"|f?'(?:\\.|[^'\\\n])*'|#[^\n]*|@[\w.]+|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*\b)/g;
+  let out = '', last = 0, m, prevDef = false;
+  while ((m = re.exec(src))) {
+    out += esc(src.slice(last, m.index)); const t = m[0]; let cls = '';
+    if (t[0] === '#') cls = 'com'; else if (/^(f?["'])/.test(t)) cls = 'str'; else if (t[0] === '@') cls = 'dec'; else if (/^\d/.test(t)) cls = 'num';
+    else if (KW.has(t)) cls = 'kw'; else if (prevDef) cls = 'fn';
+    prevDef = t === 'def' || t === 'class';
+    out += cls ? `<span class="${cls}">${esc(t)}</span>` : esc(t); last = m.index + t.length;
+  }
+  return out + esc(src.slice(last));
+}
+let current = 'app.py';
+function showFile(f) {
+  current = f; $('#fname').textContent = f;
+  $('#fcode').innerHTML = highlight(FILES[f], f.endsWith('.py'));
+  document.querySelectorAll('#files button').forEach(b => b.setAttribute('aria-current', b.dataset.f === f));
+}
+function setupCode() {
+  let dir = null, html = '';
+  for (const f of fileNames) {
+    const d = f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : '';
+    if (d !== dir) { dir = d; html += `<div class="dir">${esc(d || 'agentic-support-lab/')}</div>`; }
+    html += `<button type="button" data-f="${esc(f)}">${esc(f.slice(f.lastIndexOf('/') + 1))}</button>`;
+  }
+  $('#files').innerHTML = html;
+  $('#files').onclick = e => { const b = e.target.closest('button'); if (b) showFile(b.dataset.f); };
+  $('#files-count').textContent = `${fileNames.length} files · ${Object.values(FILES).reduce((s, c) => s + c.split('\n').length, 0).toLocaleString()} lines`;
+  $('#copy-file').onclick = () => copy(FILES[current], current);
+  $('#copy-installer').onclick = () => copy(
+`# setup_project.py — recreates the ShopSphere Agent Lab project. Run:  python setup_project.py
+import pathlib
+FILES = ${JSON.stringify(FILES)}
+root = pathlib.Path("agentic-support-lab")
+for path, content in FILES.items():
+    target = root / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content, encoding="utf-8")
+print(f"Created {root}/ with {len(FILES)} files.")
+print("Next: cd agentic-support-lab && pip install -r requirements.txt && streamlit run app.py")
+`, 'Installer');
+  $('#copy-cmds').onclick = () => copy('python setup_project.py\ncd agentic-support-lab\npython -m venv .venv\n# macOS/Linux: source .venv/bin/activate   |   Windows: .venv\\Scripts\\activate\npip install -r requirements.txt\nstreamlit run app.py\n', 'Commands');
+  document.querySelectorAll('[data-file]').forEach(b => b.onclick = () => { location.hash = 'code'; showFile(b.dataset.file); });
+  showFile(current);
+}
+
+/* ======================================================== overview + routing */
+function setupOverview() {
+  drawGraph('g-arch', 'arch');
+  const cards = [['langchain', '1 · LangChain agent', 'create_agent: model, tools and a prompt. The ReAct loop in one call.'],
+    ['langgraph', '2 · LangGraph agent', 'The same agent as a graph you control, with a human approval step for big refunds.'],
+    ['multi-agent', '3 · Multi-agent team', 'A supervisor hands off to Orders, Billing and Product specialists.'],
+    ['mcp', '4 · MCP basics', 'The store as an MCP server. Watch the JSON-RPC messages fly.'],
+    ['compare', '5 · Compare', 'One request through every approach, side by side.'],
+    ['code', 'Full code', 'The Streamlit project, with a one-paste installer.']];
+  $('#ov-cards').innerHTML = cards.map(([h, t, d]) => `<a class="card" href="#${h}"><h3>${t}</h3><p>${d}</p></a>`).join('');
+  $('#ov-orders').innerHTML = `<thead><tr><th>Order</th><th>Status</th><th>Items</th><th>Total</th></tr></thead><tbody>${Object.entries(BASE_ORDERS).map(([id, o]) =>
+    `<tr><td>${id}</td><td>${o.status}</td><td>${o.items.map(([p]) => PRODUCTS[p].name).join(', ')}</td><td>${money(o.items.reduce((s, [p, q]) => s + PRODUCTS[p].price * q, 0))}</td></tr>`).join('')}</tbody>`;
+  // gentle pulse along the architecture so the picture feels alive
+  const path = [['ui', 'p2'], ['p2', 'tools'], ['tools', 'store'], ['ui', 'p4'], ['p4', 'mcps'], ['mcps', 'store'], ['ui', 'p3'], ['p3', 'tools'], ['ui', 'p1'], ['p1', 'tools']];
+  let i = 0;
+  setInterval(() => { if (document.hidden || location.hash.replace('#', '') && location.hash !== '#overview') return; const [a, b] = path[i++ % path.length]; light('g-arch', b, a); }, 900);
+}
+const VIEWS = ['overview', 'langchain', 'langgraph', 'multi-agent', 'mcp', 'compare', 'code'];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+  document.querySelectorAll('#nav a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
+  try { localStorage.setItem('shoplab-speed', $('#speed').value); } catch (e) {}
+}
+try { const s = localStorage.getItem('shoplab-speed'); if (s !== null) $('#speed').value = s; } catch (e) {}
+$('#speed').onchange = route;
+
+drawGraph('g-lc', 'lc'); drawGraph('g-lg', 'lg'); drawGraph('g-ma', 'ma');
+document.querySelectorAll('[data-chat]').forEach(mountChat);
+document.querySelectorAll('pre.cd.py').forEach(p => p.innerHTML = highlight(p.textContent, true));
+setupOverview(); setupMCP(); setupCode();
+$('#cmp-q').innerHTML = CMP_SAMPLES.map(s => `<option>${esc(s)}</option>`).join('');
+$('#cmp-run').onclick = compare;
+window.addEventListener('hashchange', route);
+route();
+}
+</script>
+</body>
+</html>
